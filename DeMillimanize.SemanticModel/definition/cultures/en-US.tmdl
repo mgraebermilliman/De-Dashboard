@@ -1,2 +1,450 @@
 cultureInfo en-US
 
+	linguisticMetadata =
+			{
+			  "Version": "2.0.0",
+			  "Language": "en-US",
+			  "Entities": {
+			    "people.times_named_as_recipient": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Times Named As Recipient"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Computers": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "As recipient": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Computers received": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.last_received": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Last Received"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Last received": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.shortest_gap_days": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Shortest Gap (Days)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Gap (days)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Shortest gap (days)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.technician": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Technician"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Tech": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Technician": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.requests_made": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Requests Made"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Requests made": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.requests_made_for_others": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Requests Made For Others"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "For others": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.approved": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Approved"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Approved": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.denied": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Denied"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Denied": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.pending": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Pending"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Pending": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.needs_review": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Needs Review"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Needs review": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.first_request": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "First Request"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "First request": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.last_request": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Last Request"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Last request": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.person": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Person"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Person": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "people.frequent": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "People",
+			          "ConceptualProperty": "Frequent"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Frequent": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "requests.ticket_url": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Requests",
+			          "ConceptualProperty": "Ticket URL"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Link": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "requests.days_since_previous_recipient": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Requests",
+			          "ConceptualProperty": "Days Since Previous (Recipient)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Days since previous": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "requests.certificate_attached": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Requests",
+			          "ConceptualProperty": "Certificate Attached"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Certificate": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "unconfirmed.ticket_url": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Unconfirmed",
+			          "ConceptualProperty": "Ticket URL"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Link": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "runlog.finished_local": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "RunLog",
+			          "ConceptualProperty": "Finished (Local)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Finished": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    }
+			  }
+			}
+		contentType: json
+

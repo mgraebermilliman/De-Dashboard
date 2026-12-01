@@ -311,6 +311,7 @@ table Requests
 		dataType: dateTime
 		formatString: mmm d, yyyy
 		displayFolder: Certificate Details
+		lineageTag: 9200093a-afd9-4459-8801-bb9c9fc39a56
 		summarizeBy: none
 		sourceColumn: COD Erase Date
 
@@ -319,110 +320,128 @@ table Requests
 	column 'COD Erase Method'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 0400fb89-0b3a-4819-a5f9-58bbfcc7a28f
 		summarizeBy: none
 		sourceColumn: COD Erase Method
 
 	column 'COD Erase Result'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 7acc3d14-ee77-4ecd-8e01-dfa6386175c1
 		summarizeBy: none
 		sourceColumn: COD Erase Result
 
 	column 'COD Erase Errors'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 0fd9aed2-5182-4e98-accb-1d5f9824d7ef
 		summarizeBy: none
 		sourceColumn: COD Erase Errors
 
 	column 'COD Motherboard'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: dd99a6d9-94c2-415d-9a6d-8ba46f51c23c
 		summarizeBy: none
 		sourceColumn: COD Motherboard
 
 	column 'COD Processor'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 76b79734-ddf1-44ea-8b8c-0c05db4a6efd
 		summarizeBy: none
 		sourceColumn: COD Processor
 
 	column 'COD Memory'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: a3dc91b9-1030-4ff8-98b4-6811fe2120d7
 		summarizeBy: none
 		sourceColumn: COD Memory
 
 	column 'COD Drive Size'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 14d34a85-14ad-459d-ba0c-245dab49e2b2
 		summarizeBy: none
 		sourceColumn: COD Drive Size
 
 	column 'COD OS'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: eaacc931-2adb-4649-a4fe-64f0cda8f8ca
 		summarizeBy: none
 		sourceColumn: COD OS
 
 	column 'COD BIOS'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 601c2f5e-2135-4b70-aea1-44c9639be558
 		summarizeBy: none
 		sourceColumn: COD BIOS
 
 	column 'COD Device Serial'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: d52b048c-2575-43ab-81ec-0b5845879131
 		summarizeBy: none
 		sourceColumn: COD Device Serial
 
 	column 'COD Serial Matches Ticket'
 		dataType: string
 		displayFolder: Certificate Details
+		lineageTag: 884125fa-b0c6-4dc9-97e7-2b3332692f57
 		summarizeBy: none
 		sourceColumn: COD Serial Matches Ticket
 
 	column Model
 		dataType: string
 		displayFolder: Device
+		lineageTag: 976a114b-ebaf-48e6-9e8a-4167658dc022
 		summarizeBy: none
 		sourceColumn: Model
 
 	column 'Model Line'
 		dataType: string
 		displayFolder: Device
+		lineageTag: ad6e4720-3f06-4266-9523-a40ba7295ff5
 		summarizeBy: none
 		sourceColumn: Model Line
 
 	column 'Model Source'
 		dataType: string
 		displayFolder: Device
+		lineageTag: 4070f698-804f-45ec-94da-35e8cfec321f
 		summarizeBy: none
 		sourceColumn: Model Source
 
 	column 'Model Group'
 		dataType: string
+		displayFolder: Device
+		lineageTag: feeede1e-2d60-440f-b3cd-55e8cda1ccbd
 		summarizeBy: none
 		sourceColumn: Model Group
-		displayFolder: Device
 
 	column 'Match Confidence'
 		dataType: string
+		displayFolder: Matching
+		lineageTag: 051c5abb-7053-42ab-bea3-defb8a7ef3cd
 		summarizeBy: none
 		sourceColumn: Match Confidence
-		displayFolder: Matching
 
 	column Archived
 		dataType: string
+		displayFolder: Ticket
+		lineageTag: b1ecd630-b7b7-4189-99b2-3b596d736a0a
 		summarizeBy: none
 		sourceColumn: Archived
-		displayFolder: Ticket
 
 	column 'Recipient Source'
 		dataType: string
+		displayFolder: People
+		lineageTag: 5453cca4-e649-4cf7-ad10-5223bbf1df41
 		summarizeBy: none
 		sourceColumn: Recipient Source
-		displayFolder: People
 
 	partition Requests = m
 		mode: import

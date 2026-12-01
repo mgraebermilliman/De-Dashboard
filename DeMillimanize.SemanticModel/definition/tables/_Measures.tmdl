@@ -59,21 +59,26 @@ table _Measures
 	measure 'Serial Mismatches' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[COD Serial Matches Ticket] = "No" ), 0 )
 		formatString: #,0
 		displayFolder: Counts
+		lineageTag: 8a10a73e-25c5-461d-9c23-0574bcfda780
 
 	measure 'Latest Request' = MAX ( Requests[Created Date] )
 		formatString: mmm d, yyyy
 		displayFolder: Counts
+		lineageTag: 5fb5f201-50af-4c0e-9a34-c58e9f8a3b34
 
 	measure 'Waiting for Confirmation' = COALESCE ( COUNTROWS ( Unconfirmed ), 0 )
 		formatString: #,0
 		displayFolder: Counts
+		lineageTag: 06b0e1dc-22d4-4037-a9f2-3d78b4b78d9f
 
 	measure 'Heatmap Color' = VAR ThisMonth = [Total Requests] VAR BusiestMonth = CALCULATE ( MAXX ( SUMMARIZE ( DimDate, DimDate[Year], DimDate[Month Number] ), [Total Requests] ), ALLSELECTED ( DimDate ) ) RETURN SWITCH ( TRUE (), NOT ISINSCOPE ( DimDate[Year] ) || NOT ISINSCOPE ( DimDate[Month] ), "#FFFFFF", ThisMonth = 0, "#FFFFFF", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.25, "#D5F4EE", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.5, "#9BE6D8", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.75, "#4DD4BC", "#00C1A0" )
 		displayFolder: Formatting
+		lineageTag: 9265099a-d8ee-469b-b707-fb7e29230dc6
 
 	measure 'People in Gap Bucket' = VAR Low = SELECTEDVALUE ( GapBuckets[Min Days] ) VAR High = SELECTEDVALUE ( GapBuckets[Max Days] ) RETURN COALESCE ( COUNTROWS ( FILTER ( People, NOT ISBLANK ( People[Shortest Gap (Days)] ) && People[Shortest Gap (Days)] >= Low && People[Shortest Gap (Days)] <= High ) ), 0 )
 		formatString: #,0
 		displayFolder: Patterns
+		lineageTag: 46e22a9e-2d06-4de0-a527-f88dfc72fce4
 
 	measure 'Match Needs Review' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[Match Needs Review] = "Yes" ), 0 )
 		formatString: #,0
@@ -123,10 +128,12 @@ table _Measures
 	measure 'Requests by Period' = COUNTROWS ( Requests )
 		formatString: #,0
 		displayFolder: Timing
+		lineageTag: 8ebad10d-9c2b-4502-869d-3c96a5a47040
 
 	measure 'Same Month Last Year' = IF ( MIN ( DimDate[Date] ) <= TODAY (), CALCULATE ( COUNTROWS ( Requests ), SAMEPERIODLASTYEAR ( DimDate[Date] ) ) )
 		formatString: #,0
 		displayFolder: Timing
+		lineageTag: f8a7ef5a-6577-4572-94b7-042f0fb99484
 
 	measure 'Requests MoM Change' = VAR Previous = CALCULATE ( [Total Requests], DATEADD ( DimDate[Date], -1, MONTH ) ) RETURN IF ( HASONEVALUE ( DimDate[Month Start] ), [Total Requests] - Previous )
 		formatString: +#,0;-#,0;0
@@ -230,9 +237,11 @@ table _Measures
 
 	measure 'Frequent Color' = IF ( SELECTEDVALUE ( People[Frequent] ) = "Yes", "#E5484D", "#12344D" )
 		displayFolder: Formatting
+		lineageTag: 82f56e5d-1d09-427f-9ac5-ff89e4da4afe
 
 	measure 'Gap Bucket Color' = IF ( SELECTEDVALUE ( GapBuckets[Within 120 Days] ) = "Yes", "#E5484D", "#8A96A3" )
 		displayFolder: Formatting
+		lineageTag: 954790fa-8477-42d5-82f6-8d88c2b9c742
 
 	column Placeholder
 		dataType: string

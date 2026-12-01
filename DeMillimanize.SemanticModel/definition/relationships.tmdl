@@ -25,3 +25,13 @@ relationship 6412fc26-b99d-4730-a7bb-ad6d880fe84b
 	fromColumn: People.'Last Request'
 	toColumn: LocalDateTable_a3387b78-4398-4d56-aab1-a1472eaa283d.Date
 
+relationship 749cff60-cb58-4de4-b540-8f6de4706a4c
+	joinOnDateBehavior: datePartOnly
+	fromColumn: People.'Last Received'
+	toColumn: LocalDateTable_a16a255a-efd3-4d39-9cb9-da14dc3226f7.Date
+
+relationship 0756180f-98f8-4c90-b4e7-9bb06f55afd1
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Unconfirmed.'Created Date'
+	toColumn: LocalDateTable_95055011-88f4-40fe-b717-763d5dee19db.Date
+

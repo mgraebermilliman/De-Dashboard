@@ -120,8 +120,16 @@ table People
 	column 'Last Received'
 		dataType: dateTime
 		formatString: mmm d, yyyy
+		lineageTag: f9e21e31-8ddd-4ac2-b0d7-212e50e28dac
 		summarizeBy: none
 		sourceColumn: Last Received
+
+		variation Variation
+			isDefault
+			relationship: 749cff60-cb58-4de4-b540-8f6de4706a4c
+			defaultHierarchy: LocalDateTable_a16a255a-efd3-4d39-9cb9-da14dc3226f7.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	partition People = m
 		mode: import

@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Requests.Outcome",
-              "nativeQueryRef": "Outcome"
+              "nativeQueryRef": "Outcome",
+              "active": true
             }
           ]
         }

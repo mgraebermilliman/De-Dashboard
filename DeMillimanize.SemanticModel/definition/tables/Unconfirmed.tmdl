@@ -1,55 +1,75 @@
 table Unconfirmed
+	lineageTag: cab0ac9f-bc39-4a02-a360-6c1a1781db6c
 
 	column 'Ticket ID'
 		dataType: int64
 		formatString: 0
-		summarizeBy: none
+		lineageTag: fb787f66-1707-4c76-8ae1-698ec3d715c2
+		summarizeBy: count
 		sourceColumn: Ticket ID
+
+		annotation SummarizationSetBy = Automatic
 
 	column 'Ticket URL'
 		dataType: string
+		lineageTag: bfcbb2ae-0b2e-452d-8016-9bc66fc5b890
+		dataCategory: WebUrl
 		summarizeBy: none
 		sourceColumn: Ticket URL
-		dataCategory: WebUrl
 
 	column 'Created Date'
 		dataType: dateTime
 		formatString: mmm d, yyyy
+		lineageTag: 3c6fd7b6-1b2e-45cf-9c2a-35a217551bf8
 		summarizeBy: none
 		sourceColumn: Created Date
 
+		variation Variation
+			isDefault
+			relationship: 0756180f-98f8-4c90-b4e7-9bb06f55afd1
+			defaultHierarchy: LocalDateTable_95055011-88f4-40fe-b717-763d5dee19db.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
 	column 'Requester Name'
 		dataType: string
+		lineageTag: 95df55ef-a0b8-4011-879f-80ffb1e37341
 		summarizeBy: none
 		sourceColumn: Requester Name
 
 	column Subject
 		dataType: string
+		lineageTag: 4b8df7b1-bbb1-4e70-924c-7c58847a9561
 		summarizeBy: none
 		sourceColumn: Subject
 
 	column Confidence
 		dataType: string
+		lineageTag: 32145da9-839e-44bc-827b-4f1a9ce7a2b2
 		summarizeBy: none
 		sourceColumn: Confidence
 
 	column Evidence
 		dataType: string
+		lineageTag: cc3f769a-4599-45bc-889d-f042d2dc8db2
 		summarizeBy: none
 		sourceColumn: Evidence
 
 	column Excerpt
 		dataType: string
+		lineageTag: f95bbc04-0645-404d-8ea7-c2946670d487
 		summarizeBy: none
 		sourceColumn: Excerpt
 
 	column 'Resolution Note'
 		dataType: string
+		lineageTag: 54a78f35-3829-4280-b1b3-4fff44891267
 		summarizeBy: none
 		sourceColumn: Resolution Note
 
 	column Archived
 		dataType: string
+		lineageTag: 7b28f60e-3209-4748-96cf-6e3eee834b35
 		summarizeBy: none
 		sourceColumn: Archived
 
