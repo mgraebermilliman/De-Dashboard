@@ -1,5 +1,6 @@
 """Tests for the workbook tables, using the fake-data generator (AGENTS.md rule 1.3)."""
 
+import copy
 import tempfile
 import unittest
 from datetime import date, datetime
@@ -121,6 +122,51 @@ class RequestsTableTests(unittest.TestCase):
         self.assertEqual([rows[t]["Frequent (Recipient)"] for t in (900030, 900031)], ["No", "Yes"])
         self.assertEqual(rows[900031]["Days Since Previous (Recipient)"], 28)
         self.assertEqual([rows[t]["Recipient Request #"] for t in (900032, 900033)], [1, 2])
+
+    def test_active_directory_fills_a_missing_practice_only(self):
+        bundles = copy.deepcopy(mock.mock_bundles())
+        for b in bundles:
+            for role in ("requester", "requested_for", "recipient"):
+                if b.get(role):
+                    b[role]["department"] = None
+        ad = {"jane.example@example.com": "CMH"}
+        tables = build_tables(bundles, TECHS, {}, mock.FAKE_URL, ad_practices=ad)
+        requests = {r["Ticket ID"]: r for r in tables["Requests"][1]}
+        people = {r["Person"]: r for r in tables["People"][1]}
+        self.assertEqual(requests[900004]["Department"], "CMH")
+        self.assertEqual(people["Jane Example"]["Department"], "CMH")
+        self.assertIsNone(people["Riley Support"]["Department"], "not in AD either")
+        kept = build_tables(mock.mock_bundles(), TECHS, {}, mock.FAKE_URL, ad_practices=ad)
+        self.assertEqual({r["Ticket ID"]: r for r in kept["Requests"][1]}[900004]["Department"], "Retirement",
+                         "Freshservice's department wins over AD")
+
+    def test_unreadable_recipient_id_is_resolved_from_other_tickets_or_the_note(self):
+        def form(tid, recipient_id, note, requester="alex"):
+            b = mock.form_ticket(tid, "2026-07-15T10:00:00", requester, "alex", "ThinkPad T14s", f"PF{tid}")
+            b.update(recipient={"id": recipient_id, "name": f"Unknown user (ID {recipient_id})", "email": None,
+                                "department": None}, resolution_note=note, subject=f"Request for Alex Tech : {mock.FORM_ITEM}")
+            return b
+
+        sam_asks = mock.form_ticket(900040, "2026-01-05T10:00:00", "sam", "sam", "ThinkPad T14s", "PF900040")
+        sam_asks["requester"]["id"] = 77
+        jane = {"name": "Jane Example", "email": "jane.example@example.com", "department": "CMH"}
+        bundles = [
+            sam_asks,
+            form(900041, 77, "Done."),                             # the same ID is Sam on another ticket
+            form(900042, 78, "De-Millimanized laptop for Jane Example"),  # the note's name was found
+            form(900043, 79, "De-Millimanized laptop for Nobody Known"),  # the note's name wasn't found
+            form(900044, 80, "Done."),                             # nothing to go on
+        ]
+        tables = build_tables(bundles, TECHS, {}, mock.FAKE_URL, note_recipients={900042: jane})
+        rows = {r["Ticket ID"]: r for r in tables["Requests"][1]}
+        got = {t: (rows[t]["Computer Provided To"], rows[t]["Recipient Source"]) for t in (900041, 900042, 900043, 900044)}
+        self.assertEqual(got, {
+            900041: ("Sam Sample", "Form"),
+            900042: ("Jane Example", "Resolution note"),
+            900043: ("Nobody Known", "Resolution note (name only)"),
+            900044: ("Unknown user (ID 80)", "Form"),
+        })
+        self.assertEqual(rows[900042]["Department"], "CMH")
 
     def test_tickets_before_the_start_date_are_left_out(self):
         tables = build_tables(mock.mock_bundles(), TECHS, {}, mock.FAKE_URL, earliest=date(2025, 6, 1))

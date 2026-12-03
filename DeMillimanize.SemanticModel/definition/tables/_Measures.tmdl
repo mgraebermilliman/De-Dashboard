@@ -56,30 +56,6 @@ table _Measures
 		displayFolder: Counts
 		lineageTag: 202d66c1-2c09-4910-b96b-01eea2f6914f
 
-	measure 'Serial Mismatches' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[COD Serial Matches Ticket] = "No" ), 0 )
-		formatString: #,0
-		displayFolder: Counts
-		lineageTag: 8a10a73e-25c5-461d-9c23-0574bcfda780
-
-	measure 'Latest Request' = MAX ( Requests[Created Date] )
-		formatString: mmm d, yyyy
-		displayFolder: Counts
-		lineageTag: 5fb5f201-50af-4c0e-9a34-c58e9f8a3b34
-
-	measure 'Waiting for Confirmation' = COALESCE ( COUNTROWS ( Unconfirmed ), 0 )
-		formatString: #,0
-		displayFolder: Counts
-		lineageTag: 06b0e1dc-22d4-4037-a9f2-3d78b4b78d9f
-
-	measure 'Heatmap Color' = VAR ThisMonth = [Total Requests] VAR BusiestMonth = CALCULATE ( MAXX ( SUMMARIZE ( DimDate, DimDate[Year], DimDate[Month Number] ), [Total Requests] ), ALLSELECTED ( DimDate ) ) RETURN SWITCH ( TRUE (), NOT ISINSCOPE ( DimDate[Year] ) || NOT ISINSCOPE ( DimDate[Month] ), "#FFFFFF", ThisMonth = 0, "#FFFFFF", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.25, "#D5F4EE", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.5, "#9BE6D8", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.75, "#4DD4BC", "#00C1A0" )
-		displayFolder: Formatting
-		lineageTag: 9265099a-d8ee-469b-b707-fb7e29230dc6
-
-	measure 'People in Gap Bucket' = VAR Low = SELECTEDVALUE ( GapBuckets[Min Days] ) VAR High = SELECTEDVALUE ( GapBuckets[Max Days] ) RETURN COALESCE ( COUNTROWS ( FILTER ( People, NOT ISBLANK ( People[Shortest Gap (Days)] ) && People[Shortest Gap (Days)] >= Low && People[Shortest Gap (Days)] <= High ) ), 0 )
-		formatString: #,0
-		displayFolder: Patterns
-		lineageTag: 46e22a9e-2d06-4de0-a527-f88dfc72fce4
-
 	measure 'Match Needs Review' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[Match Needs Review] = "Yes" ), 0 )
 		formatString: #,0
 		displayFolder: Counts
@@ -124,16 +100,6 @@ table _Measures
 		formatString: #,0
 		displayFolder: Timing
 		lineageTag: 21de667b-5710-40b9-9d9e-0393c31aacb1
-
-	measure 'Requests by Period' = COUNTROWS ( Requests )
-		formatString: #,0
-		displayFolder: Timing
-		lineageTag: 8ebad10d-9c2b-4502-869d-3c96a5a47040
-
-	measure 'Same Month Last Year' = IF ( MIN ( DimDate[Date] ) <= TODAY (), CALCULATE ( COUNTROWS ( Requests ), SAMEPERIODLASTYEAR ( DimDate[Date] ) ) )
-		formatString: #,0
-		displayFolder: Timing
-		lineageTag: f8a7ef5a-6577-4572-94b7-042f0fb99484
 
 	measure 'Requests MoM Change' = VAR Previous = CALCULATE ( [Total Requests], DATEADD ( DimDate[Date], -1, MONTH ) ) RETURN IF ( HASONEVALUE ( DimDate[Month Start] ), [Total Requests] - Previous )
 		formatString: +#,0;-#,0;0
@@ -235,6 +201,55 @@ table _Measures
 		displayFolder: Refresh
 		lineageTag: b0e8b40e-9983-4d78-8873-0d723e6557d1
 
+	measure 'Non-IT People Given a Computer' = COALESCE ( CALCULATE ( DISTINCTCOUNTNOBLANK ( Requests[Computer Provided To] ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 2bcb3d6c-620b-4abc-839f-a9ebe7f0876d
+
+	measure 'Non-IT People With 2+ Computers' = COALESCE ( COUNTROWS ( FILTER ( CALCULATETABLE ( VALUES ( Requests[Computer Provided To] ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved", NOT ISBLANK ( Requests[Computer Provided To] ) ), CALCULATE ( COUNTROWS ( Requests ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ) >= 2 ) ), 0 )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 9af3e58c-192a-468f-8ba2-673b8b5494f0
+
+	measure 'Frequent Non-IT People' = COALESCE ( CALCULATE ( DISTINCTCOUNT ( PersonRequests[Person] ), People[Frequent] = "Yes", People[Technician] = "No" ), 0 )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: db059d5a-d4d7-4bde-99dc-7f6885c679c4
+
+	measure 'Serial Mismatches' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[COD Serial Matches Ticket] = "No" ), 0 )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 8a10a73e-25c5-461d-9c23-0574bcfda780
+
+	measure 'Latest Request' = MAX ( Requests[Created Date] )
+		formatString: mmm d, yyyy
+		displayFolder: Counts
+		lineageTag: 5fb5f201-50af-4c0e-9a34-c58e9f8a3b34
+
+	measure 'Waiting for Confirmation' = COALESCE ( COUNTROWS ( Unconfirmed ), 0 )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 06b0e1dc-22d4-4037-a9f2-3d78b4b78d9f
+
+	measure 'Heatmap Color' = VAR ThisMonth = [Total Requests] VAR BusiestMonth = CALCULATE ( MAXX ( SUMMARIZE ( DimDate, DimDate[Year], DimDate[Month Number] ), [Total Requests] ), ALLSELECTED ( DimDate ) ) RETURN SWITCH ( TRUE (), NOT ISINSCOPE ( DimDate[Year] ) || NOT ISINSCOPE ( DimDate[Month] ), "#FFFFFF", ThisMonth = 0, "#FFFFFF", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.25, "#D5F4EE", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.5, "#9BE6D8", DIVIDE ( ThisMonth, BusiestMonth ) <= 0.75, "#4DD4BC", "#00C1A0" )
+		displayFolder: Formatting
+		lineageTag: 9265099a-d8ee-469b-b707-fb7e29230dc6
+
+	measure 'People in Gap Bucket' = VAR Low = SELECTEDVALUE ( GapBuckets[Min Days] ) VAR High = SELECTEDVALUE ( GapBuckets[Max Days] ) RETURN COALESCE ( COUNTROWS ( FILTER ( People, NOT ISBLANK ( People[Shortest Gap (Days)] ) && People[Shortest Gap (Days)] >= Low && People[Shortest Gap (Days)] <= High ) ), 0 )
+		formatString: #,0
+		displayFolder: Patterns
+		lineageTag: 46e22a9e-2d06-4de0-a527-f88dfc72fce4
+
+	measure 'Requests by Period' = COUNTROWS ( Requests )
+		formatString: #,0
+		displayFolder: Timing
+		lineageTag: 8ebad10d-9c2b-4502-869d-3c96a5a47040
+
+	measure 'Same Month Last Year' = IF ( MIN ( DimDate[Date] ) <= TODAY (), CALCULATE ( COUNTROWS ( Requests ), SAMEPERIODLASTYEAR ( DimDate[Date] ) ) )
+		formatString: #,0
+		displayFolder: Timing
+		lineageTag: f8a7ef5a-6577-4572-94b7-042f0fb99484
+
 	measure 'Frequent Color' = IF ( SELECTEDVALUE ( People[Frequent] ) = "Yes", "#E5484D", "#12344D" )
 		displayFolder: Formatting
 		lineageTag: 82f56e5d-1d09-427f-9ac5-ff89e4da4afe
@@ -242,6 +257,15 @@ table _Measures
 	measure 'Gap Bucket Color' = IF ( SELECTEDVALUE ( GapBuckets[Within 120 Days] ) = "Yes", "#E5484D", "#8A96A3" )
 		displayFolder: Formatting
 		lineageTag: 954790fa-8477-42d5-82f6-8d88c2b9c742
+
+	measure 'Non-IT Computers Received' = VAR P = SELECTEDVALUE ( Requests[Computer Provided To] ) RETURN IF ( ISBLANK ( P ), BLANK (), COALESCE ( CALCULATE ( COUNTROWS ( Requests ), REMOVEFILTERS ( Requests ), Requests[Computer Provided To] = P, Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 ) )
+		formatString: #,0
+		displayFolder: Counts
+		lineageTag: 81f7920f-8284-4370-a408-91ea526b687c
+
+	measure 'Repeat Recipient Color' = IF ( [Non-IT Computers Received] >= 2, "#E5484D", "#12344D" )
+		displayFolder: Formatting
+		lineageTag: e5bc3970-12dd-4179-b468-75100f6f1d5a
 
 	column Placeholder
 		dataType: string

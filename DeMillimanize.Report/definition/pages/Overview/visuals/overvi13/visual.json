@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "overvi13",
   "position": {
-    "x": 776,
+    "x": 560,
     "y": 228,
     "z": 13,
     "height": 124,
-    "width": 368,
+    "width": 260,
     "tabOrder": 13
   },
   "visual": {
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Needs review'"
+                  "Value": "'Needs review (click to see)'"
                 }
               }
             }

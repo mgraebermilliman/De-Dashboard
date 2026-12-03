@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Requests.Department",
-              "nativeQueryRef": "Department",
-              "active": true
+              "nativeQueryRef": "Department"
             }
           ]
         }

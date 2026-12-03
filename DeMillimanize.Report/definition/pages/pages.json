@@ -4,7 +4,8 @@
     "Overview",
     "RequestLookup",
     "FrequentPatterns",
-    "TicketDetail"
+    "TicketDetail",
+    "NonITRecipients"
   ],
-  "activePageName": "RequestLookup"
+  "activePageName": "Overview"
 }

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "overvi14",
   "position": {
-    "x": 1152,
+    "x": 828,
     "y": 228,
     "z": 14,
     "height": 124,
-    "width": 368,
+    "width": 260,
     "tabOrder": 14
   },
   "visual": {
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Frequent People"
+                  "Property": "Non-IT People Given a Computer"
                 }
               },
-              "queryRef": "_Measures.Frequent People",
-              "nativeQueryRef": "Frequent People"
+              "queryRef": "_Measures.Non-IT People Given a Computer",
+              "nativeQueryRef": "Non-IT People Given a Computer"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Frequent people'"
+                  "Value": "'Non-IT given a computer'"
                 }
               }
             }
@@ -101,7 +101,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Frequent People'"
+                  "Value": "'Non-IT People Given a Computer'"
                 }
               }
             }

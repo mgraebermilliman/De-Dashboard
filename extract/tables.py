@@ -163,6 +163,11 @@ def cod_columns(details: dict | None, ticket_serial: str | None) -> dict:
     return row
 
 
+def is_unresolved(person: dict | None) -> bool:
+    """A 'Computer provided to' user ID the API key couldn't read (fetch.py names it 'Unknown user (ID n)')."""
+    return bool(person) and not person.get("email") and (person.get("name") or "").startswith("Unknown user (ID ")
+
+
 def _is_technician(person: dict | None, technicians: set[str]) -> bool:
     """technicians holds lower-cased emails, normalized names and 'id:<user id>' entries."""
     if not person:
@@ -182,6 +187,7 @@ def build_tables(
     note_recipients: dict[int, dict] | None = None,
     subject_recipients: dict[int, dict] | None = None,
     earliest: date | None = None,
+    ad_practices: dict[str, str | None] | None = None,
 ) -> dict[str, tuple[list[str], list[dict]]]:
     """technicians: lower-cased emails, normalized names and 'id:<user id>' of technicians.
     confirmations: ticket id -> True (is a De-Millimanize request) or False (is not), decided by a person.
@@ -189,10 +195,16 @@ def build_tables(
     name in the ticket's resolution note. Used only when the ticket has no other recipient.
     subject_recipients: the same for the name in the ticket's subject, when that name is neither the requester nor
     the requested-for person.
-    earliest: tickets created before this date are left out of every table."""
+    earliest: tickets created before this date are left out of every table.
+    ad_practices: lower-cased email -> practice from Active Directory, used when Freshservice gave no department."""
     confirmations = confirmations or {}
     note_recipients = note_recipients or {}
     subject_recipients = subject_recipients or {}
+    ad_practices = ad_practices or {}
+
+    def practice_of(record: dict) -> str | None:
+        return record.get("department") or ad_practices.get((record.get("email") or "").strip().lower())
+
     tickets, unconfirmed = [], []
     for b in map(_with_times, bundles):
         if earliest and (_day(b.get("created_at")) or date.max) < earliest:
@@ -235,6 +247,10 @@ def build_tables(
             name_to_key.setdefault(c.normalize_name(record["name"]), key)
         return key
 
+    # A user ID the key couldn't read is often the requester on another ticket, where the name and email are known.
+    by_id = {p["id"]: p for b in bundles
+             for p in (b.get("requester"), b.get("requested_for"), b.get("recipient")) if p and p.get("id") and p.get("email")}
+
     # Register people with email first so name-only mentions can join them.
     for b, _ in tickets:
         for p in (b.get("requester"), b.get("requested_for"), b.get("recipient"), note_recipients.get(b["id"]),
@@ -253,6 +269,9 @@ def build_tables(
         requester_key = register(requester)
         requested_for_key = register(b.get("requested_for"))
         recipient = b.get("recipient")
+        if is_unresolved(recipient):
+            recipient = by_id.get(recipient.get("id"), recipient)
+        unresolved = is_unresolved(recipient)
         recipient_source = "Form" if recipient else None
         if recipient is None and requested_for_key and requested_for_key != requester_key:
             recipient, recipient_source = b.get("requested_for"), "Requested for"
@@ -270,11 +289,14 @@ def build_tables(
                 recipient_source = "Subject (name only)"
         # The technician's closing note sometimes names who got the device. That beats a technician's own name in
         # the subject, but only when AD found exactly one employee; a bare name (a charity, a first name) doesn't.
-        note_name = c.recipient_from_note(b.get("resolution_note")) if recipient is None or recipient_source == "Subject" else None
-        if note_name and b["id"] in note_recipients and (recipient is None or _is_technician(recipient, technicians)):
+        # The note also names who got the device when the form's user ID couldn't be read (403 on Kevin's key).
+        note_name = c.recipient_from_note(b.get("resolution_note")) \
+            if recipient is None or recipient_source == "Subject" or unresolved else None
+        if note_name and b["id"] in note_recipients and (
+                recipient is None or unresolved or _is_technician(recipient, technicians)):
             recipient, recipient_source = note_recipients[b["id"]], "Resolution note"
-        elif note_name and recipient is None and recipient_source is None:
-            recipient_source = "Resolution note (name only)"
+        elif note_name and (unresolved or (recipient is None and recipient_source is None)):
+            recipient, recipient_source = None, "Resolution note (name only)"
         recipient_key = register(recipient)
 
         requester_tech = _is_technician(requester, technicians)
@@ -299,10 +321,11 @@ def build_tables(
             seen_serials.add(serial_norm)
 
         is_form = source in ("Form", "Both")
-        # The practice is the department on the receiver's own Freshservice account. A technician who filed the
-        # form isn't the receiver, and the ticket's own department is the filer's, so neither is used.
+        # The practice is the department on the receiver's own Freshservice account (Active Directory when the key
+        # can't read it). A technician who filed the form isn't the receiver, and the ticket's own department is
+        # the filer's, so neither is used.
         owner_key = recipient_key or (None if requester_tech and is_form else requester_key)
-        practice = persons.get(owner_key, {}).get("department") if owner_key else None
+        practice = practice_of(persons.get(owner_key, {})) if owner_key else None
 
         certificates = [n for n in b.get("attachments", []) if c.is_certificate(n)]
         status = b.get("status")
@@ -373,6 +396,8 @@ def build_tables(
 
     display = _display_names(persons)
     _fill_models(rows)
+    for record in persons.values():
+        record["department"] = practice_of(record)
     people = _people_rows(persons, display, rows, links, technicians)
     person_requests = [{"Person": display[l["key"]], "Role": l["Role"], "Ticket ID": l["Ticket ID"]} for l in links]
     form_answers = [

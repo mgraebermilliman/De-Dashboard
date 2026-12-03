@@ -15,7 +15,8 @@ from . import classify as c
 from . import config
 from .fetch import Fetcher
 from .freshservice import FreshserviceClient, FreshserviceError
-from .tables import RUNLOG_COLUMNS, build_tables
+from .practices import ad_people, ad_people_by_name, is_it_title
+from .tables import RUNLOG_COLUMNS, build_tables, is_unresolved
 from .workbook import write_workbook
 
 OVERRIDE_COLUMNS = ["Ticket ID", "Outcome", "Reason", "Reviewed By", "Reviewed On"]
@@ -43,10 +44,10 @@ def save_cod_cache(cod_cache: dict) -> None:
 def unmatched_names(bundles: dict[str, dict]) -> tuple[dict[int, str], dict[int, str]]:
     """Names that say who got a device but match no person on the ticket: (resolution-note names, subject names).
 
-    Only tickets with no "Computer provided to" value are looked at. A subject name that is the requester or the
-    requested-for person is already known, so only the others need a Freshservice lookup.
+    Tickets with no "Computer provided to" value, or one whose user ID couldn't be read, are looked at. A subject
+    name that is the requester or the requested-for person is already known, so only the others need a lookup.
     """
-    note_names = {b["id"]: name for b in bundles.values() if not b.get("recipient")
+    note_names = {b["id"]: name for b in bundles.values() if not b.get("recipient") or is_unresolved(b["recipient"])
                   for name in [c.recipient_from_note(b.get("resolution_note"))] if name}
     subject_names = {}
     for b in bundles.values():
@@ -164,6 +165,16 @@ def main(argv: list[str]) -> int:
                     {**_load_json("archive_tickets.json", {}), **cache}))))):
                 if people.get(name.lower()) is None:
                     people[name.lower()] = fetcher.person_by_name(name)
+            # A "Computer provided to" user ID this key can't read one by one (403) is looked for in the requester
+            # list. IDs not found there are tried again only on a full run.
+            unresolved = {b["recipient"]["id"] for b in {**_load_json("archive_tickets.json", {}), **cache}.values()
+                          if is_unresolved(b.get("recipient")) and b["recipient"].get("id")}
+            tried = set(meta.get("ids_not_in_requester_list", []))
+            todo = {i for i in unresolved if not people.get(f"id:{i}") and (mode == "Full" or i not in tried)}
+            if todo:
+                found = fetcher.users_by_ids(todo)
+                people.update({f"id:{i}": p for i, p in found.items()})
+                meta["ids_not_in_requester_list"] = sorted((tried | todo) - set(found))
             _save_json("people.json", people)
             _save_json("meta.json", meta)
         finally:
@@ -187,14 +198,33 @@ def main(argv: list[str]) -> int:
     technicians |= {f"id:{b['responder_id']}" for b in bundles.values() if b.get("responder_id")}
     # A name in the subject or the closing note counts as a person only when Freshservice has exactly one by that name.
     people = _load_json("people.json", {})
+    bundles = {k: {**b, "recipient": people[f"id:{b['recipient'].get('id')}"]}
+               if is_unresolved(b.get("recipient")) and people.get(f"id:{b['recipient'].get('id')}") else b
+               for k, b in bundles.items()}
     note_names, subject_names = unmatched_names(bundles)
+    # Names Freshservice couldn't match (the key can't search agents) are tried in Active Directory, exactly one match.
+    ad_named, ad_problem = ad_people_by_name(sorted({n for n in chain(note_names.values(), subject_names.values())
+                                                     if not people.get(n.lower())}))
+    if ad_problem:
+        messages.append(ad_problem)
+    people = {**{n.lower(): p for n, p in ad_named.items()}, **{k: v for k, v in people.items() if v}}
     note_recipients = {t: people[n.lower()] for t, n in note_names.items() if people.get(n.lower())}
     subject_recipients = {t: people[n.lower()] for t, n in subject_names.items() if people.get(n.lower())}
+    # Active Directory fills the practice when the key can't read Freshservice person records, and finds IT staff by
+    # job title when the key can't list agents.
+    emails = [p.get("email") for b in bundles.values() for p in (b.get("requester"), b.get("requested_for"), b.get("recipient")) if p]
+    emails += [p.get("email") for p in chain(note_recipients.values(), subject_recipients.values())]
+    ad, ad_problem = ad_people(emails)
+    if ad_problem:
+        messages.append(ad_problem)
+    practices = {email: found["practice"] for email, found in ad.items()}
+    technicians |= {email for email, found in ad.items() if is_it_title(found["title"])}
 
     tables = build_tables(list(bundles.values()), technicians, overrides, config.TICKET_URL_BASE,
                           confirmations=confirmations, note_recipients=note_recipients,
                           subject_recipients=subject_recipients,
-                          earliest=date.fromisoformat(config.DATA_START) if config.DATA_START else None)
+                          earliest=date.fromisoformat(config.DATA_START) if config.DATA_START else None,
+                          ad_practices=practices)
     waiting = len(tables["Unconfirmed"][1])
     if waiting:
         messages.append(f"{waiting} ticket(s) are waiting for a yes/no in {config.CONFIRMATIONS_PATH.name}.")

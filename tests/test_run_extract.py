@@ -90,6 +90,8 @@ class ExtractRunTests(unittest.TestCase):
             mock.patch.object(config, "get_api_key", return_value="fake-key"),
             mock.patch.object(run_extract, "FreshserviceClient", FakeClient),
             mock.patch.object(archive, "FreshserviceClient", FakeClient),
+            mock.patch.object(run_extract, "ad_people", return_value=({}, None)),
+            mock.patch.object(run_extract, "ad_people_by_name", return_value=({}, None)),
         ]
         for p in self.patches:
             p.start()

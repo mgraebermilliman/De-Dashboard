@@ -989,6 +989,22 @@ createOrReplace
 			formatString: #,0
 			displayFolder: Counts
 
+		measure 'Non-IT People Given a Computer' = COALESCE ( CALCULATE ( DISTINCTCOUNTNOBLANK ( Requests[Computer Provided To] ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 )
+			formatString: #,0
+			displayFolder: Counts
+
+		measure 'Non-IT People With 2+ Computers' = COALESCE ( COUNTROWS ( FILTER ( CALCULATETABLE ( VALUES ( Requests[Computer Provided To] ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved", NOT ISBLANK ( Requests[Computer Provided To] ) ), CALCULATE ( COUNTROWS ( Requests ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ) >= 2 ) ), 0 )
+			formatString: #,0
+			displayFolder: Counts
+
+		measure 'Frequent Non-IT People' = COALESCE ( CALCULATE ( DISTINCTCOUNT ( PersonRequests[Person] ), People[Frequent] = "Yes", People[Technician] = "No" ), 0 )
+			formatString: #,0
+			displayFolder: Counts
+
+		measure 'Non-IT Computers Received' = VAR P = SELECTEDVALUE ( Requests[Computer Provided To] ) RETURN IF ( ISBLANK ( P ), BLANK (), COALESCE ( CALCULATE ( COUNTROWS ( Requests ), REMOVEFILTERS ( Requests ), Requests[Computer Provided To] = P, Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 ) )
+			formatString: #,0
+			displayFolder: Counts
+
 		measure 'Requests Made For Others' = COALESCE ( CALCULATE ( COUNTROWS ( Requests ), Requests[Recipient Differs From Requester] = "Yes" ), 0 )
 			formatString: #,0
 			displayFolder: Counts
@@ -1121,6 +1137,9 @@ createOrReplace
 			displayFolder: Formatting
 
 		measure 'Frequent Color' = IF ( SELECTEDVALUE ( People[Frequent] ) = "Yes", "#E5484D", "#12344D" )
+			displayFolder: Formatting
+
+		measure 'Repeat Recipient Color' = IF ( [Non-IT Computers Received] >= 2, "#E5484D", "#12344D" )
 			displayFolder: Formatting
 
 		measure 'Gap Bucket Color' = IF ( SELECTEDVALUE ( GapBuckets[Within 120 Days] ) = "Yes", "#E5484D", "#8A96A3" )

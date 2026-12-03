@@ -188,6 +188,19 @@ MEASURES = [
         filter='Requests[Frequent (Requester)] = "Yes" || Requests[Frequent (Recipient)] = "Yes"'), "#,0", "Counts"),
     ("Frequent People", 'COALESCE ( CALCULATE ( DISTINCTCOUNT ( PersonRequests[Person] ), People[Frequent] = "Yes" ), 0 )',
      "#,0", "Counts"),
+    # Shannon's goal: employees (not IT staff) who got a computer, and those who got more than one.
+    ("Non-IT People Given a Computer", 'COALESCE ( CALCULATE ( DISTINCTCOUNTNOBLANK ( Requests[Computer Provided To] ), '
+     'Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 )', "#,0", "Counts"),
+    ("Non-IT People With 2+ Computers", 'COALESCE ( COUNTROWS ( FILTER ( CALCULATETABLE ( VALUES ( Requests[Computer Provided To] ), '
+     'Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved", NOT ISBLANK ( Requests[Computer Provided To] ) ), '
+     'CALCULATE ( COUNTROWS ( Requests ), Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ) >= 2 ) ), 0 )',
+     "#,0", "Counts"),
+    ("Frequent Non-IT People", 'COALESCE ( CALCULATE ( DISTINCTCOUNT ( PersonRequests[Person] ), People[Frequent] = "Yes", '
+     'People[Technician] = "No" ), 0 )', "#,0", "Counts"),
+    # Per row of a request table: approved computers the recipient got, all time (ignores the page filters).
+    ("Non-IT Computers Received", 'VAR P = SELECTEDVALUE ( Requests[Computer Provided To] ) RETURN IF ( ISBLANK ( P ), BLANK (), '
+     'COALESCE ( CALCULATE ( COUNTROWS ( Requests ), REMOVEFILTERS ( Requests ), Requests[Computer Provided To] = P, '
+     'Requests[Recipient Is Technician] <> "Yes", Requests[Outcome] = "Approved" ), 0 ) )', "#,0", "Counts"),
     ("Requests Made For Others", COUNT.format(filter='Requests[Recipient Differs From Requester] = "Yes"'), "#,0", "Counts"),
     ("Duplicate Serials", COUNT.format(filter='Requests[Same Serial Seen Before] = "Yes"'), "#,0", "Counts"),
     ("Certificates Missing", COUNT.format(filter='Requests[Certificate Missing] = "Yes"'), "#,0", "Counts"),
@@ -279,6 +292,7 @@ RETURN
 )""", None, "Formatting"),
     ("Certificate Flag", 'IF ( SELECTEDVALUE ( Requests[Certificate Attached] ) = "Yes", 1, 0 )', "0", "Formatting"),
     ("Frequent Color", 'IF ( SELECTEDVALUE ( People[Frequent] ) = "Yes", "#E5484D", "#12344D" )', None, "Formatting"),
+    ("Repeat Recipient Color", 'IF ( [Non-IT Computers Received] >= 2, "#E5484D", "#12344D" )', None, "Formatting"),
     ("Gap Bucket Color", 'IF ( SELECTEDVALUE ( GapBuckets[Within 120 Days] ) = "Yes", "#E5484D", "#8A96A3" )', None,
      "Formatting"),
     # Month-by-year heatmap: darker teal = closer to the busiest month shown. Totals stay white.

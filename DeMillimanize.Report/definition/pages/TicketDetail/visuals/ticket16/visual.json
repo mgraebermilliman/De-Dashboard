@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "ticket16",
   "position": {
-    "x": 1532,
+    "x": 1560,
     "y": 660,
     "z": 16,
     "height": 396,
-    "width": 364,
+    "width": 336,
     "tabOrder": 16
   },
   "visual": {
@@ -76,7 +76,8 @@
             },
             "direction": "Descending"
           }
-        ]
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {
@@ -93,7 +94,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }
@@ -132,7 +133,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "88D"
+                  "Value": "81D"
                 }
               }
             }
@@ -146,7 +147,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "71D"
+                  "Value": "64D"
                 }
               }
             }
@@ -160,7 +161,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "160D"
+                  "Value": "146D"
                 }
               }
             }
