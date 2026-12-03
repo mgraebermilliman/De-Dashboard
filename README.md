@@ -61,7 +61,7 @@ The dashboard lets the program owner type in a name and see right away:
   - **Frequent and Patterns**
   - **Ticket Detail and Data Quality**
 - In Power BI Desktop, **Refresh** reloads the workbook. `tools\run-extract.cmd` updates the workbook on demand.
-- The report is shared through the Power BI Service, so Microsoft sign-in controls who can open it. A *Program Owners* RLS role is included.
+- The report is shared through the Power BI Service, so Microsoft sign-in controls who can open it. The model has no RLS role, so access is controlled only by who the report is shared with.
 - Certificates of Destruction stay on the Freshservice ticket. The dashboard links to the ticket.
 
 The reasons for this choice are recorded in [OVERVIEW.md](OVERVIEW.md).

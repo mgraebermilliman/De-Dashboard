@@ -367,7 +367,6 @@ def build() -> str:
         lines += [f"\t\tcrossFilteringBehavior: {direction}"] if direction else []
         lines += [f"\t\tfromColumn: {from_col}", f"\t\ttoColumn: {to_col}", ""]
 
-    lines += ["\trole 'Program Owners'", "\t\tmodelPermission: read", ""]
     return "\n".join(lines)
 
 

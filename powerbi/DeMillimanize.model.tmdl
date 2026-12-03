@@ -1175,6 +1175,3 @@ createOrReplace
 	relationship FormAnswers_Requests
 		fromColumn: FormAnswers.'Ticket ID'
 		toColumn: Requests.'Ticket ID'
-
-	role 'Program Owners'
-		modelPermission: read

@@ -275,6 +275,10 @@ def build_tables(
             recipient, recipient_source = note_recipients[b["id"]], "Resolution note"
         elif note_name and recipient is None and recipient_source is None:
             recipient_source = "Resolution note (name only)"
+        # Nothing named anyone else: the person on the ticket (requested for, else the requester) got the device.
+        if recipient is None and recipient_source is None:
+            recipient = b.get("requested_for") or requester
+            recipient_source = "Requested for" if recipient else None
         recipient_key = register(recipient)
 
         requester_tech = _is_technician(requester, technicians)

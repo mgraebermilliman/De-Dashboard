@@ -72,7 +72,9 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(c.recipient_from_subject(f'Request for  Jane   Example :{item}'), "Jane Example")
         self.assertEqual(c.recipient_from_subject('Request for Jane Example : De-millimanized Device with Milliman Data'),
                          "Jane Example")
-        for subject in ("Demillimanize recent old laptop", "Request for a new monitor : Hardware", None, ""):
+        self.assertEqual(c.recipient_from_subject("De-Millimanized laptop for Mark Litow"), "Mark Litow")
+        for subject in ("Demillimanize recent old laptop", "Request for a new monitor : Hardware", None, "",
+                        "Decomissioned Milliman Laptop for Personal Use", "Laptop for Mark"):
             with self.subTest(subject=subject):
                 self.assertIsNone(c.recipient_from_subject(subject))
 

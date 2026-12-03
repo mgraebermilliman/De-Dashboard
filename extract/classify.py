@@ -137,6 +137,7 @@ def recipient_from_note(resolution_note: str | None) -> str | None:
 
 
 _SUBJECT_RECIPIENT = re.compile(r'^\s*Request for\s+(.+?)\s*:\s*"?De[\s\-]*mil+i?man', re.IGNORECASE)
+_SUBJECT_FOR_NAME = re.compile(r"\bfor\s+([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+){1,2})\s*$")
 
 
 def recipient_from_subject(subject: str | None) -> str | None:
@@ -146,7 +147,13 @@ def recipient_from_subject(subject: str | None) -> str | None:
     changing it, it is the technician's own name (the "technician-listed" case).
     """
     found = _SUBJECT_RECIPIENT.match(subject or "")
-    return " ".join(found.group(1).split()) if found else None
+    if found:
+        return " ".join(found.group(1).split())
+    # Free-text tickets: "De-Millimanized laptop for Mark Litow" (a name of two or three words at the very end).
+    free = _SUBJECT_FOR_NAME.search(subject or "")
+    if free and free.group(1).split()[0].lower() not in _NOTE_NOT_NAMES:
+        return " ".join(free.group(1).split())
+    return None
 
 
 def excerpt(text: str | None, width: int = 110) -> str | None:

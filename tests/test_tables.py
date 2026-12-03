@@ -113,7 +113,9 @@ class RequestsTableTests(unittest.TestCase):
         self.assertEqual(people["Alex Tech"]["Technician"], "Yes")
         self.assertEqual(seen("Sam Sample"), ("No", 184))
         self.assertEqual(seen("Pat Placeholder"), ("Yes", 0))
-        self.assertEqual(seen("Taylor Test"), ("No", None))
+        # A free-text request with no recipient names the person on the ticket (Michael, 2026-12-03), so the
+        # free-text ticket and the form for the same person a week later both count as received.
+        self.assertEqual(seen("Taylor Test"), ("Yes", 6))
         self.assertEqual(people["Morgan Manager"]["Frequent"], "No")
         self.assertEqual(people["Morgan Manager"]["Requests Made For Others"], 2)
         self.assertEqual((seen("Robin Sample")[0], seen("Casey Fake")[0]), ("No", "No"))
@@ -132,6 +134,16 @@ class RequestsTableTests(unittest.TestCase):
         self.assertEqual({l["Ticket ID"] for l in tables["PersonRequests"][1]} - ids, set())
         everything = build_tables(mock.mock_bundles(), TECHS, {}, mock.FAKE_URL)
         self.assertGreater(len(everything["Requests"][1]), len(tables["Requests"][1]))
+
+    def test_free_text_request_without_a_recipient_names_the_person_on_the_ticket(self):
+        quiet = mock.legacy_ticket(900050, "2025-03-01T09:00:00", "taylor", "Demillimanize old laptop")
+        named = mock.legacy_ticket(900051, "2025-04-01T09:00:00", "taylor", "De-Millimanized laptop for Pat Placeholder")
+        tables = build_tables([quiet, named], TECHS, {}, mock.FAKE_URL)
+        rows = {r["Ticket ID"]: r for r in tables["Requests"][1]}
+        self.assertEqual((rows[900050]["Computer Provided To"], rows[900050]["Recipient Source"]),
+                         ("Taylor Test", "Requested for"))
+        self.assertEqual((rows[900051]["Computer Provided To"], rows[900051]["Recipient Source"]),
+                         ("Pat Placeholder", "Subject (name only)"))
 
     def test_older_forms_name_the_recipient_in_the_subject(self):
         # Before December 2025 the form has no recipient field. The subject, "Request for <Name> :", names the
