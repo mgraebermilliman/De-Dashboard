@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "GapBuckets.Bucket",
-              "nativeQueryRef": "Bucket",
-              "active": true
+              "nativeQueryRef": "Bucket"
             }
           ]
         },
@@ -66,7 +65,8 @@
             },
             "direction": "Ascending"
           }
-        ]
+        ],
+        "isDefaultSort": false
       }
     },
     "objects": {

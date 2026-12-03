@@ -27,8 +27,7 @@
                 }
               },
               "queryRef": "Requests.Model Line",
-              "nativeQueryRef": "Model Line",
-              "active": true
+              "nativeQueryRef": "Model Line"
             }
           ]
         }

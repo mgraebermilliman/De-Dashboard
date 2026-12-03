@@ -2,55 +2,18 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "overvi16",
   "position": {
-    "x": 24,
-    "y": 364,
+    "x": 1364,
+    "y": 228,
     "z": 16,
-    "height": 380,
-    "width": 1120,
+    "height": 124,
+    "width": 260,
     "tabOrder": 16
   },
   "visual": {
-    "visualType": "columnChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimDate"
-                    }
-                  },
-                  "Property": "Month Start"
-                }
-              },
-              "queryRef": "DimDate.Month Start",
-              "nativeQueryRef": "Month Start",
-              "active": true
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Requests"
-                    }
-                  },
-                  "Property": "Outcome"
-                }
-              },
-              "queryRef": "Requests.Outcome",
-              "nativeQueryRef": "Outcome"
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
@@ -60,24 +23,37 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Requests by Period"
+                  "Property": "Frequent Non-IT People"
                 }
               },
-              "queryRef": "_Measures.Requests by Period",
-              "nativeQueryRef": "Requests by Period"
+              "queryRef": "_Measures.Frequent Non-IT People",
+              "nativeQueryRef": "Frequent Non-IT People"
             }
           ]
         }
       }
     },
     "objects": {
-      "legend": [
+      "labels": [
         {
           "properties": {
-            "position": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top'"
+                  "Value": "40D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
@@ -99,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Requests by month'"
+                  "Value": "'Non-IT under 120 days apart'"
                 }
               }
             }
@@ -125,7 +101,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Requests by month'"
+                  "Value": "'Frequent Non-IT People'"
                 }
               }
             }

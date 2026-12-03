@@ -23,6 +23,8 @@ M = "_Measures"
 PAGES = [("Overview", "Overview"), ("RequestLookup", "Request Lookup"),
          ("FrequentPatterns", "Frequent and Patterns"), ("TicketDetail", "Ticket Detail and Data Quality")]
 PAGE_TITLES = dict(PAGES)
+# Pages without a header button; they're opened from a card and hidden from the page tabs when viewing.
+HIDDEN_PAGES = [("NonITRecipients", "Non-IT Recipients")]
 
 
 # ---- JSON building blocks (same shapes Power BI Desktop writes) ---------------------------
@@ -75,6 +77,29 @@ def equals_filter(entity: str, prop: str, value: str) -> dict:
             "Where": [{"Condition": {"In": {
                 "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": alias}}, "Property": prop}}],
                 "Values": [[{"Literal": {"Value": text(value)}}]]}}}],
+        },
+    }
+
+
+def not_equals_filter(entity: str, prop: str, value: str) -> dict:
+    """Everything except one value; blanks are kept (an 'In' filter on the other values would drop them)."""
+    flt = equals_filter(entity, prop, value)
+    flt["name"] = "not_" + flt["name"]
+    flt["filter"]["Where"] = [{"Condition": {"Not": {"Expression": flt["filter"]["Where"][0]["Condition"]}}}]
+    return flt
+
+
+def measure_at_least_filter(prop: str, minimum: int) -> dict:
+    return {
+        "name": f"min_{prop}".replace(" ", "_").replace("-", "_").replace("(", "").replace(")", ""),
+        "field": field(M, prop, "Measure"),
+        "type": "Advanced",
+        "filter": {
+            "Version": 2,
+            "From": [{"Name": "m", "Entity": M, "Type": 0}],
+            "Where": [{"Condition": {"Comparison": {  # 2 = greater than or equal
+                "ComparisonKind": 2, "Left": {"Measure": {"Expression": {"SourceRef": {"Source": "m"}}, "Property": prop}},
+                "Right": {"Literal": {"Value": f"{minimum}L"}}}}}],
         },
     }
 
@@ -184,6 +209,20 @@ class Page:
         self.card("Mock Data Banner", 24, 64, 700, 58, font=12, font_color=RED, alt="Shows a warning when mock data is loaded")
         self.card("Last Refreshed", 1396, 64, 500, 58, font=11, alt="When the data was last extracted from Freshservice")
 
+    def link_overlay(self, x, y, w, h, target: str, alt: str) -> None:
+        # show=false still drew the theme's button fill, so the fill is kept but fully transparent in every state.
+        states = ("default", "hover", "press")
+        self.add("actionButton", x, y, w, h, alt=alt,
+                 objects={"text": [{"properties": {"show": lit("false")}, "selector": {"id": s}} for s in states],
+                          "icon": [{"properties": {"show": lit("false")}, "selector": {"id": s}} for s in states],
+                          "fill": [{"properties": {"show": lit("true"), "fillColor": color(WHITE),
+                                                    "transparency": lit("100D")}, "selector": {"id": s}} for s in states],
+                          "outline": [{"properties": {"show": lit("false")}, "selector": {"id": s}} for s in states]},
+                 vc={"background": [{"properties": {"show": lit("false")}}],
+                     "border": [{"properties": {"show": lit("false")}}],
+                     "visualLink": [{"properties": {"show": lit("true"), "type": lit("'PageNavigation'"),
+                                                    "navigationSection": lit(text(target))}}]})
+
     def card(self, measure: str, x, y, w, h, font=24, font_color: str | None = None,
              title: str | None = None, alt: str | None = None, vc: dict | None = None) -> None:
         labels = {"fontSize": lit(f"{font}D")}
@@ -225,10 +264,17 @@ def overview() -> Page:
              sort=(col("DimDate", "Year"), "Descending"))
     for i, (prop, label) in enumerate((("Outcome", "Outcome"), ("Model Line", "Model"), ("Department", "Practice"))):
         p.slicer("Requests", prop, 492 + i * 472, 128, 460, 88, title=label, search=True)
-    cards = (("Total Requests", "Total requests", 40), ("Approved", "Approved", 40), ("Needs Review", "Needs review", 40),
-             ("Frequent People", "Frequent people", 40), ("Latest Request", "Most recent request", 24))
+    cards = (("Total Requests", "Total requests", 40), ("Approved", "Approved", 40),
+             ("Needs Review", "Needs review (click to see)", 40),
+             ("Non-IT People Given a Computer", "Non-IT given a computer", 40),
+             ("Non-IT People With 2+ Computers", "Non-IT with 2+ computers", 40),
+             ("Frequent Non-IT People", "Non-IT under 120 days apart", 40), ("Latest Request", "Most recent request", 22))
     for i, (name, label, size) in enumerate(cards):
-        p.card(name, 24 + i * 376, 228, 368, 124, font=size, title=label)
+        p.card(name, 24 + i * 268, 228, 260, 124, font=size, title=label)
+    # Cards can't be clicked, so a see-through button over "Needs review" opens the worklist (Ctrl+click in Desktop).
+    p.link_overlay(24 + 2 * 268, 228, 260, 124, "TicketDetail", "Open Ticket Detail to see the requests that need review")
+    for i in (3, 4):
+        p.link_overlay(24 + i * 268, 228, 260, 124, "NonITRecipients", "Open the list of non-IT staff given a computer")
     # A date axis thins its own labels, so years of months stay readable (a categorical axis showed every month).
     p.add("columnChart", 24, 364, 1120, 380, title="Requests by month",
           roles={"Category": [col("DimDate", "Month Start")], "Series": [col("Requests", "Outcome")],
@@ -242,14 +288,17 @@ def overview() -> Page:
     p.add("clusteredBarChart", 24, 756, 560, 300, title="Requests by recipient's practice",
           roles={"Category": [col("Requests", "Department")], "Y": [meas("Total Requests")]},
           sort=(meas("Total Requests"), "Descending"))
-    # Everyone named as "Computer provided to" on tickets less than 120 days apart, whatever the filters above say.
-    p.table(596, 756, 556, 300, [(col("People", "Person"), 6), (named(col("People", "Times Named As Recipient"), "Computers"), 3),
-                                 (named(col("People", "Last Received"), "Last received"), 4),
-                                 (named(col("People", "Shortest Gap (Days)"), "Gap (days)"), 3),
-                                 (named(col("People", "Technician"), "Tech"), 2)],
-            title="Frequent: computer provided to, under 120 days apart", alt="People named as the recipient on tickets less than 120 days apart",
-            font=11, filters=[equals_filter("People", "Frequent", "Yes")],
-            sort=(col("People", "Last Received"), "Descending"))
+    # Shannon's goal: recent requests for employees who aren't IT staff, red when the person got 2+ computers (all time).
+    p.table(596, 756, 556, 300, [(col("Requests", "Created Date"), 3), (col("Requests", "Computer Provided To"), 5),
+                                 (named(meas("Non-IT Computers Received"), "Computers"), 2), (col("Requests", "Outcome"), 3),
+                                 (named(col("Requests", "Ticket URL"), "Link"), 1)],
+            title="Recent requests, non-IT staff (red = 2+ computers)",
+            alt="Requests where the recipient isn't IT staff; red when that person received two or more computers",
+            font=11, url=True, filters=[not_equals_filter("Requests", "Recipient Is Technician", "Yes")],
+            objects={"values": [{"properties": {"fontColor": measure_color("Repeat Recipient Color")},
+                                 "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}],
+                                              "metadata": "Requests.Computer Provided To"}}]},
+            sort=(col("Requests", "Created Date"), "Descending"))
     p.table(1164, 756, 732, 300, [(col("Requests", "Created Date"), 3), (col("Requests", "Computer Provided To"), 5),
                                   (col("Requests", "Model"), 6), (col("Requests", "Outcome"), 3),
                                   (named(col("Requests", "Ticket URL"), "Link"), 1)],
@@ -355,39 +404,69 @@ def ticket_detail() -> Page:
             + [(named(col("Requests", "Ticket URL"), "Link"), 3)],
             title="All requests (key columns; every column is in the Excel workbook)", url=True, objects=OUTCOME_FONT,
             sort=(col("Requests", "Created Date"), "Descending"))
-    p.table(24, 660, 800, 396, [(col("Unconfirmed", "Ticket ID"), 4), (col("Unconfirmed", "Created Date"), 5),
+    p.table(24, 660, 640, 396, [(col("Unconfirmed", "Ticket ID"), 4), (col("Unconfirmed", "Created Date"), 5),
                                 (col("Unconfirmed", "Subject"), 10), (col("Unconfirmed", "Confidence"), 5),
                                 (col("Unconfirmed", "Evidence"), 12), (named(col("Unconfirmed", "Ticket URL"), "Link"), 2)],
             title="Waiting for confirmation (not counted until someone answers yes or no)", url=True,
             sort=(col("Unconfirmed", "Created Date"), "Descending"))
-    p.table(836, 660, 356, 396, [(col("Requests", "Ticket ID"), 2), (col("Requests", "Created Date"), 3),
-                                 (col("Requests", "Outcome Evidence"), 6)],
-            title="Outcome needs review", filters=[equals_filter("Requests", "Outcome", "Needs Review")])
-    p.table(1204, 660, 316, 396, [(col("Requests", "Ticket ID"), 2), (col("Requests", "Created Date"), 3),
+    # The Overview's "Needs review" card opens this page; the reason is the Outcome Evidence.
+    p.table(676, 660, 560, 396, [(col("Requests", "Ticket ID"), 2), (col("Requests", "Created Date"), 3),
+                                 (col("Requests", "Subject"), 4), (named(col("Requests", "Outcome Evidence"), "Why it needs review"), 6),
+                                 (named(col("Requests", "Ticket URL"), "Link"), 1)],
+            title="Outcome needs review (open the ticket, then record Approved or Denied)", url=True,
+            filters=[equals_filter("Requests", "Outcome", "Needs Review")])
+    p.table(1248, 660, 300, 396, [(col("Requests", "Ticket ID"), 2), (col("Requests", "Created Date"), 3),
                                   (col("Requests", "Computer Provided To"), 4)],
             title="Certificate missing", filters=[equals_filter("Requests", "Certificate Missing", "Yes")])
-    p.table(1532, 660, 364, 396, [(named(col("RunLog", "Finished (Local)"), "Finished"), 5), (col("RunLog", "Status"), 4),
+    p.table(1560, 660, 336, 396, [(named(col("RunLog", "Finished (Local)"), "Finished"), 5), (col("RunLog", "Status"), 4),
                                   (col("RunLog", "Message"), 9)],
             title="Refresh log", sort=(col("RunLog", "Finished (Local)"), "Descending"))
+    return p
+
+
+def non_it_recipients() -> Page:
+    """Opened from the Overview's two non-IT cards: who they are, and each request of the people with 2+."""
+    p = Page("NonITRecipients", "Non-IT Recipients", heading="Non-IT staff given a computer")
+    p.header()
+    non_it = [not_equals_filter("Requests", "Recipient Is Technician", "Yes"),
+              equals_filter("Requests", "Outcome", "Approved"), not_blank_filter("Requests", "Computer Provided To")]
+    red_name = {"values": [{"properties": {"fontColor": measure_color("Repeat Recipient Color")},
+                            "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}],
+                                         "metadata": "Requests.Computer Provided To"}}]}
+    computers = named(meas("Non-IT Computers Received"), "Computers")
+    p.table(24, 128, 1000, 928, [(named(col("Requests", "Computer Provided To"), "Person"), 6),
+                                 (named(col("Requests", "Department"), "Practice"), 4), (computers, 2),
+                                 (named(meas("Latest Request"), "Last request"), 3)],
+            title="Non-IT people given a computer (red = 2+ computers; matches the Overview card)", font=12,
+            objects=red_name, filters=non_it, sort=(computers, "Descending"))
+    p.table(1036, 128, 860, 928, [(named(col("Requests", "Computer Provided To"), "Person"), 5),
+                                  (col("Requests", "Created Date"), 3), (col("Requests", "Model"), 5), (computers, 2),
+                                  (named(col("Requests", "Ticket URL"), "Link"), 1)],
+            title="Every request by non-IT people with 2+ computers", font=12, url=True, objects=red_name,
+            filters=non_it + [measure_at_least_filter("Non-IT Computers Received", 2)],
+            sort=(col("Requests", "Computer Provided To"), "Ascending"))
     return p
 
 
 def main() -> int:
     if not PAGES_DIR.exists():
         raise SystemExit(f"Not found: {PAGES_DIR}. Save the report as a .pbip first.")
-    ours = {name for name, _ in PAGES}
+    ours = {name for name, _ in PAGES + HIDDEN_PAGES}
     for folder in PAGES_DIR.iterdir():
         if folder.is_dir() and folder.name not in ours:
             BACKUP_DIR.mkdir(parents=True, exist_ok=True)
             shutil.move(str(folder), str(BACKUP_DIR / folder.name))
             print(f"Backed up existing page '{folder.name}' to {BACKUP_DIR}")
-    for page in (overview(), request_lookup(), frequent_patterns(), ticket_detail()):
+    hidden = {name for name, _ in HIDDEN_PAGES}
+    for page in (overview(), request_lookup(), frequent_patterns(), ticket_detail(), non_it_recipients()):
         page_dir = PAGES_DIR / page.name
         if page_dir.exists():
             shutil.rmtree(page_dir)  # generated by this script on a previous run
         (page_dir / "visuals").mkdir(parents=True)
         page_json = {"$schema": PAGE_SCHEMA, "name": page.name, "displayName": page.title,
                      "displayOption": "FitToPage", "height": 1080, "width": 1920}
+        if page.name in hidden:
+            page_json["visibility"] = "HiddenInViewMode"
         if page.interactions:
             page_json["visualInteractions"] = page.interactions
         (page_dir / "page.json").write_text(json.dumps(page_json, indent=2), encoding="utf-8")
@@ -397,7 +476,7 @@ def main() -> int:
             (vdir / "visual.json").write_text(json.dumps(v, indent=2), encoding="utf-8")
         print(f"{page.title}: {len(page.visuals)} visuals")
     (PAGES_DIR / "pages.json").write_text(json.dumps({
-        "$schema": PAGES_SCHEMA, "pageOrder": [n for n, _ in PAGES], "activePageName": PAGES[0][0]}, indent=2),
+        "$schema": PAGES_SCHEMA, "pageOrder": [n for n, _ in PAGES + HIDDEN_PAGES], "activePageName": PAGES[0][0]}, indent=2),
         encoding="utf-8")
     return 0
 

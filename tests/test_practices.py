@@ -5,7 +5,7 @@ import unittest
 
 from extract.fetch import Fetcher
 from extract.freshservice import FreshserviceError
-from extract.practices import DEPARTMENT_NAMES
+from extract.practices import DEPARTMENT_NAMES, is_it_title, practice_from_dn
 
 
 class ForbiddenClient:
@@ -18,6 +18,17 @@ class ForbiddenClient:
 
 
 class PracticeTests(unittest.TestCase):
+    def test_practice_from_dn_picks_practice_ou(self):
+        self.assertEqual(practice_from_dn("CN=A,OU=Users,OU=Milwaukee,OU=CMH,DC=milliman,DC=com"), "CMH")
+        self.assertEqual(practice_from_dn("CN=A,OU=Users,DC=milliman,DC=com"), None)
+        self.assertIsNone(practice_from_dn(None))
+
+    def test_it_staff_by_job_title(self):
+        for title in ("Information Technology Support Intern", "IT Manager", "Director of IT", "Help Desk Analyst"):
+            self.assertTrue(is_it_title(title), title)
+        for title in ("Pension Analyst", "Consulting Actuary", "Edit Specialist", None, ""):
+            self.assertFalse(is_it_title(title), title)
+
     def test_local_department_table_avoids_api(self):
         client = ForbiddenClient()
         fetcher = Fetcher(client)
@@ -63,6 +74,42 @@ class NameLookupClient:
         found = re.search(r"first_name:'(.+?)' AND last_name:'(.+?)'", query)
         items = self.PEOPLE.get((path, found[1], found[2]), []) if found else []
         return {path: items}
+
+
+class RequesterListClient:
+    """403 on single requester reads, but the requester list works (like Kevin's key)."""
+
+    def __init__(self):
+        self.lists = []
+
+    def get(self, path, params=None):
+        raise FreshserviceError(f"HTTP 403 for GET /api/v2/{path}")
+
+    def get_all(self, path, key, params=None):
+        self.lists.append(params)
+        if "query" not in params:  # the plain list is refused for Kevin's key; the filtered one works
+            raise FreshserviceError("HTTP 403 for GET /api/v2/requesters")
+        people = [{"id": 1, "first_name": "Jane", "last_name": "Example", "primary_email": "jane.example@example.com",
+                   "department_ids": [14000218908]}]
+        if "active:false" in params["query"]:
+            people = [{"id": 2, "first_name": "Sam", "last_name": "Left", "primary_email": "sam.left@example.com"}]
+        yield from people + [{"id": n} for n in range(100, 105)]
+
+
+class UsersByIdsTests(unittest.TestCase):
+    def test_ids_are_found_in_the_active_then_deactivated_lists(self):
+        client = RequesterListClient()
+        found = Fetcher(client).users_by_ids({1, 2, 999})
+        self.assertEqual((found[1]["name"], found[1]["email"], found[1]["department"]),
+                         ("Jane Example", "jane.example@example.com", "CMH"))
+        self.assertEqual(found[2]["name"], "Sam Left")
+        self.assertNotIn(999, found)
+        self.assertEqual(len(client.lists), 4, "with agents, plain (both 403), active, then deactivated")
+
+    def test_stops_once_everyone_is_found(self):
+        client = RequesterListClient()
+        self.assertEqual(set(Fetcher(client).users_by_ids({1})), {1})
+        self.assertEqual(len(client.lists), 3)
 
 
 class PersonByNameTests(unittest.TestCase):

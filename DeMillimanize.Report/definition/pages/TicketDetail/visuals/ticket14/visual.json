@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "ticket14",
   "position": {
-    "x": 836,
+    "x": 676,
     "y": 660,
     "z": 14,
     "height": 396,
-    "width": 356,
+    "width": 560,
     "tabOrder": 14
   },
   "visual": {
@@ -51,11 +51,41 @@
                       "Entity": "Requests"
                     }
                   },
+                  "Property": "Subject"
+                }
+              },
+              "queryRef": "Requests.Subject",
+              "nativeQueryRef": "Subject"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Requests"
+                    }
+                  },
                   "Property": "Outcome Evidence"
                 }
               },
               "queryRef": "Requests.Outcome Evidence",
-              "nativeQueryRef": "Outcome Evidence"
+              "nativeQueryRef": "Outcome Evidence",
+              "displayName": "Why it needs review"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Requests"
+                    }
+                  },
+                  "Property": "Ticket URL"
+                }
+              },
+              "queryRef": "Requests.Ticket URL",
+              "nativeQueryRef": "Ticket URL",
+              "displayName": "Link"
             }
           ]
         }
@@ -75,7 +105,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }
@@ -86,6 +116,13 @@
         {
           "properties": {
             "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "urlIcon": {
               "expr": {
                 "Literal": {
                   "Value": "true"
@@ -114,7 +151,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "56D"
+                  "Value": "64D"
                 }
               }
             }
@@ -128,7 +165,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "85D"
+                  "Value": "96D"
                 }
               }
             }
@@ -142,13 +179,41 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "170D"
+                  "Value": "129D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Requests.Subject"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "193D"
                 }
               }
             }
           },
           "selector": {
             "metadata": "Requests.Outcome Evidence"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "32D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Requests.Ticket URL"
           }
         }
       ]
@@ -167,7 +232,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Outcome needs review'"
+                  "Value": "'Outcome needs review (open the ticket, then record Approved or Denied)'"
                 }
               }
             }
@@ -193,7 +258,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Outcome needs review'"
+                  "Value": "'Outcome needs review (open the ticket, then record Approved or Denied)'"
                 }
               }
             }

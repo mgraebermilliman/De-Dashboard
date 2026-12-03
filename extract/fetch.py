@@ -176,6 +176,27 @@ class Fetcher:
             self._users[key] = self._person(found[0]) if len(found) == 1 else None
         return self._users[key]
 
+    def users_by_ids(self, ids: set[int]) -> dict[int, dict]:
+        """People for user IDs that /requesters/{id} refuses (403 on some keys), read from the requester list instead.
+
+        Stops as soon as every ID is found. Agents are included where the key allows it. Kevin's key is refused the
+        plain list but allowed the filtered one, so active and then deactivated people (often the ones leaving with a
+        device) are also searched with a query.
+        """
+        wanted, found = set(ids), {}
+        for params in ({"include_agents": "true"}, {}, {"query": '"active:true"'}, {"query": '"active:false"'}):
+            if not wanted - set(found):
+                break
+            try:
+                for record in self.client.get_all("requesters", "requesters", params):
+                    if record.get("id") in wanted and record["id"] not in found:
+                        found[record["id"]] = self._person(record)
+                        if not wanted - set(found):
+                            break
+            except FreshserviceError as err:
+                self._record_failure("Requester list", str(err))
+        return found
+
     def _person(self, record: dict) -> dict:
         department_ids = record.get("department_ids") or []
         return {

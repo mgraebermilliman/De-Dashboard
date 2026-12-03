@@ -2,37 +2,18 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "overvi17",
   "position": {
-    "x": 1156,
-    "y": 364,
+    "x": 1632,
+    "y": 228,
     "z": 17,
-    "height": 380,
-    "width": 740,
+    "height": 124,
+    "width": 260,
     "tabOrder": 17
   },
   "visual": {
-    "visualType": "pieChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Requests"
-                    }
-                  },
-                  "Property": "Model Group"
-                }
-              },
-              "queryRef": "Requests.Model Group",
-              "nativeQueryRef": "Model Group",
-              "active": true
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
@@ -42,68 +23,37 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Total Requests"
+                  "Property": "Latest Request"
                 }
               },
-              "queryRef": "_Measures.Total Requests",
-              "nativeQueryRef": "Total Requests"
+              "queryRef": "_Measures.Latest Request",
+              "nativeQueryRef": "Latest Request"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Measure": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "_Measures"
-                  }
-                },
-                "Property": "Total Requests"
-              }
-            },
-            "direction": "Descending"
-          }
-        ]
       }
     },
     "objects": {
-      "legend": [
+      "labels": [
         {
           "properties": {
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Right'"
-                }
-              }
-            },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "22D"
                 }
               }
             }
           }
         }
       ],
-      "labels": [
+      "categoryLabels": [
         {
           "properties": {
-            "labelStyle": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "'Percent of total'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "10D"
+                  "Value": "false"
                 }
               }
             }
@@ -125,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Models'"
+                  "Value": "'Most recent request'"
                 }
               }
             }
@@ -151,7 +101,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Models'"
+                  "Value": "'Latest Request'"
                 }
               }
             }
