@@ -72,7 +72,7 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(c.recipient_from_subject(f'Request for  Jane   Example :{item}'), "Jane Example")
         self.assertEqual(c.recipient_from_subject('Request for Jane Example : De-millimanized Device with Milliman Data'),
                          "Jane Example")
-        self.assertEqual(c.recipient_from_subject("De-Millimanized laptop for Mark Litow"), "Mark Litow")
+        self.assertEqual(c.recipient_from_subject("De-Millimanized laptop for Jane Example"), "Jane Example")
         for subject in ("Demillimanize recent old laptop", "Request for a new monitor : Hardware", None, "",
                         "Decomissioned Milliman Laptop for Personal Use", "Laptop for Mark"):
             with self.subTest(subject=subject):
@@ -121,6 +121,11 @@ class OutcomeTests(unittest.TestCase):
         self.assertEqual(result["Outcome"], "Needs Review")
         self.assertIn("denied", result["Outcome Evidence"])
 
+    def test_closed_with_other_refusal_wording_needs_review(self):
+        for text in ("Hi Matt, Unfortunately, no. We don't have any spare laptops.", "Request: none available."):
+            with self.subTest(text=text):
+                self.assertEqual(c.decide_outcome("Closed", [], [text])["Outcome"], "Needs Review")
+
     def test_open_ticket_is_pending(self):
         self.assertEqual(c.decide_outcome("Pending", [], [])["Outcome"], "Pending")
 
@@ -147,6 +152,10 @@ class HelperTests(unittest.TestCase):
 
     def test_certificate_names(self):
         self.assertTrue(c.is_certificate("Certificate-PC1-ABC-Success-2026-11-12-14-15-49.pdf"))
+        # A person's name in front, or no "Certificate" at all: still the KillDisk certificate.
+        self.assertTrue(c.is_certificate("Jane Example - Certificate-ABC-Success-2026-03-25-10-09-51.pdf"))
+        self.assertTrue(c.is_certificate("PC1-1125-Success-2024-02-22-13-29-44.pdf"))
+        self.assertFalse(c.is_certificate("Jane Example-WR3-ABC123.pdf"))
         self.assertFalse(c.is_certificate("screenshot.png"))
 
     def test_model_names_are_tidied(self):

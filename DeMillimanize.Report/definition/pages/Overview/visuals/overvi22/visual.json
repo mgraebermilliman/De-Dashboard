@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "overvi22",
   "position": {
     "x": 1156,
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "Requests.Model Group",
-              "nativeQueryRef": "Model Group"
+              "nativeQueryRef": "Model Group",
+              "active": true
             }
           ]
         },
@@ -65,8 +66,7 @@
             },
             "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {

@@ -187,10 +187,13 @@ class ExtractRunTests(unittest.TestCase):
             "4": {"id": 4, "subject": form.format("Pat Placeholder"), "requester": {"name": "Alex Tech"},
                   "requested_for": {"name": "Alex Tech"}, "recipient": {"name": "Pat Placeholder"},
                   "resolution_note": "De-Millimanized for Someone Else"},
+            "5": {"id": 5, "subject": form.format("Pat Placeholder"), "requester": {"name": "Alex Tech"},
+                  "requested_for": {"name": "Alex Tech"}, "recipient": {"name": "Pat Placeholder"},
+                  "resolution_note": "De-Millimanized for Pat Placeholder"},
         }
         notes, subjects = run_extract.unmatched_names(bundles)
-        self.assertEqual(notes, {2: "Pat Placeholder"})
-        self.assertEqual(subjects, {3: "Sam Sample"}, "1 is the requester, 4 already has a recipient")
+        self.assertEqual(notes, {2: "Pat Placeholder", 4: "Someone Else"}, "5's note names the form's own recipient")
+        self.assertEqual(subjects, {3: "Sam Sample"}, "1 is the requester, 4 and 5 already have a recipient")
 
     def test_full_run_keeps_a_matched_ticket_that_was_archived_since(self):
         self.assertEqual(run_extract.main([]), 0)

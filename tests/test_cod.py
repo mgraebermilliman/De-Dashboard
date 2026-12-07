@@ -85,9 +85,10 @@ class ColumnTests(unittest.TestCase):
                          ["ThinkPad T14s"] * common + ["Other ThinkPad", "Other ThinkCentre", "Dell", "Surface",
                                                   "HP EliteBook", "Other models"])
 
-    def test_serial_match_ignores_case_and_spaces(self):
+    def test_serial_match_ignores_case_spaces_and_hyphens(self):
         details = cod.parse_cod_text(FAKE_TEXT)
         self.assertEqual(cod_columns(details, "fake 1234")["COD Serial Matches Ticket"], "Yes")
+        self.assertEqual(cod_columns(details, "FAKE-1234")["COD Serial Matches Ticket"], "Yes")
         self.assertEqual(cod_columns(details, "OTHER99")["COD Serial Matches Ticket"], "No")
         self.assertIsNone(cod_columns(details, None)["COD Serial Matches Ticket"])
 

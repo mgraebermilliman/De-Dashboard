@@ -31,7 +31,7 @@ REQUESTS_COLUMNS = [
     # High (form or strong wording) or Confirmed (a person confirmed it in match_confirmations.csv).
     "Match Confidence", "Archived",
     # Where the recipient came from: Form, Requested for, Subject, Subject (name only), Resolution note,
-    # Resolution note (name only), or blank.
+    # Resolution note (name only), Request ticket, or blank.
     "Recipient Source",
 ]
 # Tickets the wording rules aren't sure about. They stay out of Requests until a person confirms them.
@@ -156,7 +156,8 @@ def cod_columns(details: dict | None, ticket_serial: str | None) -> dict:
     row["COD Erase Date"] = date.fromisoformat(erased) if erased else None
     device_serial = details.get("COD Device Serial")
     if ticket_serial and device_serial:
-        same = ticket_serial.replace(" ", "").upper() == device_serial.replace(" ", "").upper()
+        # "PF-1234AB" on the form and "PF1234AB" on the certificate are the same serial.
+        same = re.sub(r"[\s\-]", "", ticket_serial).upper() == re.sub(r"[\s\-]", "", device_serial).upper()
         row["COD Serial Matches Ticket"] = c.yes_no(same)
     else:
         row["COD Serial Matches Ticket"] = None
@@ -166,6 +167,80 @@ def cod_columns(details: dict | None, ticket_serial: str | None) -> dict:
 def is_unresolved(person: dict | None) -> bool:
     """A 'Computer provided to' user ID the API key couldn't read (fetch.py names it 'Unknown user (ID n)')."""
     return bool(person) and not person.get("email") and (person.get("name") or "").startswith("Unknown user (ID ")
+
+
+def _names_person(name: str | None, person: dict | None) -> bool:
+    """True when the name is the person's full name or just their first name ("returned to Jane")."""
+    name, full = c.normalize_name(name), c.normalize_name((person or {}).get("name"))
+    return bool(name and full and (name == full or name == full.split()[0]))
+
+
+SAME_REQUEST_DAYS = 30  # a free-text request, then the form naming the same person this soon, is one request
+_TICKET_LINK = re.compile(r"tickets/(\d+)|\[#(\d+)\]")
+
+
+def _linked_tickets(b: dict) -> set[int]:
+    """Ticket numbers that this ticket's description, notes or resolution note link to."""
+    texts = [b.get("description_text"), b.get("resolution_note")] + [n.get("text") for n in b.get("notes", [])]
+    return {int(n) for text in texts for found in _TICKET_LINK.finditer(text or "") for n in found.groups() if n} \
+        - {b["id"]}
+
+
+def same_requests(tickets: list[tuple[dict, dict]], overrides: dict[int, dict]) -> dict[int, tuple[int, str]]:
+    """Tickets that are the same request as another ticket: id -> (the ticket it is counted with, why).
+
+    One device was showing as two requests (Michael, 2026-12-03). Two cases, both from what the tickets say:
+    - A free-text request, then the De-Millimanize form that delivered it. The two link to each other, or the
+      form names the person who asked and was created within SAME_REQUEST_DAYS after. The form is kept, because
+      it has the device and the certificate. A denied free-text request is never joined to a form.
+    - Two forms with the identical certificate file (the form was filed twice). The later one is kept.
+    """
+    created = {b["id"]: _day(b.get("created_at")) for b, _ in tickets}
+    forms = [b for b, matched in tickets if matched["Match Source"] != "Phrase"]
+    joined: dict[int, tuple[int, str]] = {}
+    taken: set[int] = set()
+    for b, matched in tickets:
+        if matched["Match Source"] != "Phrase":
+            continue
+        texts = [n.get("text") for n in b.get("notes", [])] + [b.get("resolution_note")]
+        if c.decide_outcome(b.get("status"), b.get("approvals", []), texts, overrides.get(b["id"]))["Outcome"] == c.DENIED:
+            continue
+        # Who the request is for: the name in the subject when a technician filed it for someone ("... laptop for
+        # Jane Example"), otherwise the person on the ticket.
+        for_name = c.recipient_from_subject(b.get("subject"))
+        asked = {c.normalize_name(for_name)} if for_name else \
+            {c.normalize_name((p or {}).get("name")) for p in (b.get("requested_for"), b.get("requester"))} - {""}
+        links, choices = _linked_tickets(b), []
+        for form in forms:
+            if form["id"] in taken:
+                continue
+            linked = form["id"] in links or b["id"] in _linked_tickets(form)
+            days = (created[form["id"]] - created[b["id"]]).days if created[form["id"]] and created[b["id"]] else None
+            named = {c.normalize_name(n) for n in ((form.get("recipient") or {}).get("name"),
+                                                   c.recipient_from_subject(form.get("subject")),
+                                                   c.recipient_from_note(form.get("resolution_note"))) if n}
+            soon = days is not None and 0 <= days <= SAME_REQUEST_DAYS and bool(asked & named)
+            if linked or soon:
+                choices.append((not linked, abs(days) if days is not None else 0, form["id"]))
+        if choices:
+            kept = min(choices)[2]
+            joined[b["id"]] = (kept, "request")
+            taken.add(kept)
+    by_certificate: dict[str, list[int]] = defaultdict(list)
+    for form in forms:
+        for name in {n.strip().lower() for n in form.get("attachments", []) if c.is_certificate(n)}:
+            by_certificate[name].append(form["id"])
+    for ids in by_certificate.values():
+        kept = max(ids, key=lambda i: (created[i] or date.min, i))
+        for other in ids:
+            if other != kept and other not in joined:
+                joined[other] = (kept, "certificate")
+    # A ticket joined to one that is itself joined ends up with the one that is kept.
+    for ticket, (kept, why) in list(joined.items()):
+        while kept in joined:
+            kept = joined[kept][0]
+        joined[ticket] = (kept, why)
+    return joined
 
 
 def _is_technician(person: dict | None, technicians: set[str]) -> bool:
@@ -191,8 +266,8 @@ def build_tables(
 ) -> dict[str, tuple[list[str], list[dict]]]:
     """technicians: lower-cased emails, normalized names and 'id:<user id>' of technicians.
     confirmations: ticket id -> True (is a De-Millimanize request) or False (is not), decided by a person.
-    note_recipients: ticket id -> the employee (name, email, department) that Active Directory found for the
-    name in the ticket's resolution note. Used only when the ticket has no other recipient.
+    note_recipients: ticket id -> the one employee (name, email, department) with the name in the ticket's
+    resolution note. Used when the ticket has no other recipient, or only names a technician.
     subject_recipients: the same for the name in the ticket's subject, when that name is neither the requester nor
     the requested-for person.
     earliest: tickets created before this date are left out of every table.
@@ -228,6 +303,13 @@ def build_tables(
             })
     tickets.sort(key=lambda t: (t[0].get("created_at") or datetime.min, t[0]["id"]))
     unconfirmed.sort(key=lambda r: (r["Created Date"] or date.min, r["Ticket ID"]), reverse=True)
+    # One device on two tickets is one request: the kept ticket carries the other's number, approval and person.
+    joined = same_requests(tickets, overrides)
+    request_tickets = {joined[b["id"]][0]: b for b, _ in tickets if joined.get(b["id"], ("", ""))[1] == "request"}
+    counted_with: dict[int, list[int]] = defaultdict(list)
+    for ticket, (kept, _) in sorted(joined.items()):
+        counted_with[kept].append(ticket)
+    tickets = [t for t in tickets if t[0]["id"] not in joined]
 
     persons: dict[str, dict] = {}
     name_to_key: dict[str, str] = {}
@@ -288,15 +370,30 @@ def build_tables(
             else:
                 recipient_source = "Subject (name only)"
         # The technician's closing note sometimes names who got the device. That beats a technician's own name in
-        # the subject, but only when AD found exactly one employee; a bare name (a charity, a first name) doesn't.
+        # the subject or in the form's "Computer provided to" (Michael, 2026-12-03), but only when exactly one
+        # employee has that name; a bare name (a charity, a first name) doesn't.
         # The note also names who got the device when the form's user ID couldn't be read (403 on Kevin's key).
         note_name = c.recipient_from_note(b.get("resolution_note")) \
-            if recipient is None or recipient_source == "Subject" or unresolved else None
+            if recipient is None or unresolved or _is_technician(recipient, technicians) else None
+        nobody_yet = unresolved or (recipient is None and recipient_source is None)
+        # A note that names the person already on the ticket, even by first name only, means that person.
+        on_ticket = next((p for p in (b.get("requested_for"), requester) if _names_person(note_name, p)), None)
         if note_name and b["id"] in note_recipients and (
                 recipient is None or unresolved or _is_technician(recipient, technicians)):
             recipient, recipient_source = note_recipients[b["id"]], "Resolution note"
-        elif note_name and (unresolved or (recipient is None and recipient_source is None)):
-            recipient, recipient_source = None, "Resolution note (name_only)"
+        elif on_ticket and nobody_yet:
+            recipient, recipient_source = on_ticket, "Resolution note"
+        elif note_name and nobody_yet:
+            recipient, recipient_source = None, "Resolution note (name only)"
+        # A form that delivered someone's free-text request: when the form only names a technician (or nobody),
+        # the person who asked is the recipient. A request ticket filed for someone else names them in its subject,
+        # and that name has no ticket record, so it isn't used here.
+        request = request_tickets.get(b["id"])
+        asked = None
+        if request and not c.recipient_from_subject(request.get("subject")):
+            asked = request.get("requested_for") or request.get("requester")
+        if asked and (recipient is None or unresolved or _is_technician(recipient, technicians)):
+            recipient, recipient_source = asked, "Request ticket"
         # Nothing named anyone else: the person on the ticket (requested for, else the requester) got the device.
         if recipient is None and recipient_source is None:
             recipient = b.get("requested_for") or requester
@@ -306,6 +403,15 @@ def build_tables(
         requester_tech = _is_technician(requester, technicians)
         recipient_tech = _is_technician(recipient, technicians)
         created = _day(b.get("created_at"))
+        status = b.get("status")
+        closed_texts = [n.get("text") for n in b.get("notes", [])] + [b.get("resolution_note")]
+        # The approval is often on the request ticket, not on the form that delivered it.
+        approvals = b.get("approvals") or (request or {}).get("approvals", [])
+        decision = c.decide_outcome(status, approvals, closed_texts, overrides.get(b["id"]))
+        if counted_with[b["id"]]:
+            others = ", ".join(str(t) for t in counted_with[b["id"]])
+            decision["Outcome Evidence"] = f"{decision['Outcome Evidence']} (Same request as ticket {others}; counted once.)".strip()
+        denied = decision["Outcome"] == c.DENIED
 
         def sequence(role: str, key: str | None, excluded: bool):
             if key is None or excluded or created is None:
@@ -316,7 +422,8 @@ def build_tables(
             return c.yes_no(gap is not None and gap <= c.FREQUENT_WINDOW_DAYS), len(previous), gap
 
         freq_req, num_req, gap_req = sequence("requester", requester_key, requester_tech)
-        freq_rec, num_rec, gap_rec = sequence("recipient", recipient_key, False)  # technicians too (Michael, 2026-11-25)
+        # Technicians too (Michael, 2026-11-25). A denied request provided no computer, so it isn't one received.
+        freq_rec, num_rec, gap_rec = sequence("recipient", recipient_key, denied)
 
         serial = form_value(items, "serial")
         serial_norm = serial.upper().replace(" ", "") if serial else None
@@ -332,10 +439,7 @@ def build_tables(
         practice = practice_of(persons.get(owner_key, {})) if owner_key else None
 
         certificates = [n for n in b.get("attachments", []) if c.is_certificate(n)]
-        status = b.get("status")
         status_label = status or (f"Unknown ({b['status_code']})" if b.get("status_code") is not None else None)
-        closed_texts = [n.get("text") for n in b.get("notes", [])] + [b.get("resolution_note")]
-        decision = c.decide_outcome(status, b.get("approvals", []), closed_texts, overrides.get(b["id"]))
         make_model = form_value(items, "make")
 
         rows.append({
@@ -449,8 +553,10 @@ def _people_rows(persons, display, rows, links, technicians) -> list[dict]:
                               and t not in as_recipient]
         # Frequent (Michael, 2026-11-25): anyone named as the recipient ("Computer provided to") on tickets less than
         # 120 days apart, technicians included. Only tickets that name them as the recipient count, so asking for
-        # others, or a free-text request before the form, does not.
-        received = sorted(t["Created Date"] for t in as_recipient if t["Created Date"])
+        # others, or a free-text request before the form, does not. A denied request provided no computer
+        # (2026-12-03), so it stays in the person's history but isn't counted as one received.
+        got = [t for t in as_recipient if t["Outcome"] != c.DENIED]
+        received = sorted(t["Created Date"] for t in got if t["Created Date"])
         gaps = [(b - a).days for a, b in zip(received, received[1:])]
         dates = [t["Created Date"] for t in tickets if t["Created Date"]]
         people.append({
@@ -460,7 +566,7 @@ def _people_rows(persons, display, rows, links, technicians) -> list[dict]:
             "Frequent": c.yes_no(any(g <= c.FREQUENT_WINDOW_DAYS for g in gaps)),
             "Requests Made": len(as_requester),
             "Requests Made For Others": sum(1 for t in as_requester if t["Recipient Differs From Requester"] == "Yes"),
-            "Times Named As Recipient": len(as_recipient),
+            "Times Named As Recipient": len(got),
             **{o: sum(1 for t in own if t["Outcome"] == o) for o in c.OUTCOMES},
             "First Request": min(dates) if dates else None,
             "Last Request": max(dates) if dates else None,

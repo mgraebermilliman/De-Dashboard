@@ -44,11 +44,13 @@ def save_cod_cache(cod_cache: dict) -> None:
 def unmatched_names(bundles: dict[str, dict]) -> tuple[dict[int, str], dict[int, str]]:
     """Names that say who got a device but match no person on the ticket: (resolution-note names, subject names).
 
-    Tickets with no "Computer provided to" value, or one whose user ID couldn't be read, are looked at. A subject
-    name that is the requester or the requested-for person is already known, so only the others need a lookup.
+    A note name is looked up unless it is the form's own "Computer provided to" person, because the note beats a
+    technician named on the form. A subject name is only read when the ticket has no "Computer provided to" value;
+    one that is the requester or the requested-for person is already known.
     """
-    note_names = {b["id"]: name for b in bundles.values() if not b.get("recipient") or is_unresolved(b["recipient"])
-                  for name in [c.recipient_from_note(b.get("resolution_note"))] if name}
+    note_names = {b["id"]: name for b in bundles.values()
+                  for name in [c.recipient_from_note(b.get("resolution_note"))]
+                  if name and c.normalize_name(name) != c.normalize_name((b.get("recipient") or {}).get("name"))}
     subject_names = {}
     for b in bundles.values():
         name = None if b.get("recipient") else c.recipient_from_subject(b.get("subject"))

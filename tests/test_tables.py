@@ -114,9 +114,11 @@ class RequestsTableTests(unittest.TestCase):
         self.assertEqual(people["Alex Tech"]["Technician"], "Yes")
         self.assertEqual(seen("Sam Sample"), ("No", 184))
         self.assertEqual(seen("Pat Placeholder"), ("Yes", 0))
-        # A free-text request with no recipient names the person on the ticket (Michael, 2026-12-03), so the
-        # free-text ticket and the form for the same person a week later both count as received.
-        self.assertEqual(seen("Taylor Test"), ("Yes", 6))
+        # A free-text request, then the form for her a week later, is one request (2026-12-03), so she is the
+        # recipient once.
+        self.assertEqual(seen("Taylor Test"), ("No", None))
+        self.assertNotIn(900036, rows)
+        self.assertIn("Same request as ticket 900036", rows[900037]["Outcome Evidence"])
         self.assertEqual(people["Morgan Manager"]["Frequent"], "No")
         self.assertEqual(people["Morgan Manager"]["Requests Made For Others"], 2)
         self.assertEqual((seen("Robin Sample")[0], seen("Casey Fake")[0]), ("No", "No"))
@@ -190,6 +192,67 @@ class RequestsTableTests(unittest.TestCase):
                          ("Taylor Test", "Requested for"))
         self.assertEqual((rows[900051]["Computer Provided To"], rows[900051]["Recipient Source"]),
                          ("Pat Placeholder", "Subject (name only)"))
+
+    def test_note_with_the_first_name_of_the_person_on_the_ticket_means_that_person(self):
+        ticket = mock.legacy_ticket(900052, "2025-03-01T09:00:00", "taylor", "Demillimanize old laptop")
+        ticket["resolution_note"] = "Laptop has been de-millimanized and returned to Taylor."
+        tables = build_tables([ticket], TECHS, {}, mock.FAKE_URL)
+        row = tables["Requests"][1][0]
+        self.assertEqual((row["Computer Provided To"], row["Recipient Source"]), ("Taylor Test", "Resolution note"))
+        self.assertEqual([p["Times Named As Recipient"] for p in tables["People"][1]], [1])
+
+    def test_denied_request_is_not_a_computer_received(self):
+        bundles = [mock.form_ticket(900053, "2025-03-01T10:00:00", "alex", "sam", "ThinkPad T14s", "PF900053"),
+                   mock.legacy_ticket(900054, "2025-03-10T09:00:00", "sam", "Demillimanize old laptop")]
+        tables = build_tables(bundles, TECHS, {900054: {"Outcome": "Denied", "Reason": "x"}}, mock.FAKE_URL)
+        rows = {r["Ticket ID"]: r for r in tables["Requests"][1]}
+        sam = next(p for p in tables["People"][1] if p["Person"] == "Sam Sample")
+        self.assertEqual((sam["Times Named As Recipient"], sam["Frequent"], sam["Last Received"], sam["Denied"]),
+                         (1, "No", date(2025, 3, 1), 1))
+        self.assertIsNone(rows[900054]["Frequent (Recipient)"])
+        # The denied request is still in the person's history.
+        self.assertIn({"Person": "Sam Sample", "Role": "Both", "Ticket ID": 900054}, tables["PersonRequests"][1])
+
+    def test_one_device_on_two_tickets_is_counted_once(self):
+        def form(tid, day, requester, recipient, serial):
+            return mock.form_ticket(tid, f"{day}T10:00:00", requester, recipient, "ThinkPad T14s", serial)
+
+        # A free-text request, then a technician's form that links back to it and names only the technician.
+        asked = mock.legacy_ticket(900060, "2025-03-01T09:00:00", "sam", "Demillimanize old laptop",
+                                   approvals=[mock.approval("approved", "morgan", "2025-03-02T09:00:00")])
+        delivered = form(900061, "2025-04-20", "alex", "alex", "PF900061")
+        delivered["notes"] = [{"private": True, "text": "Approval from https://example.invalid/a/tickets/900060"}]
+        delivered["resolution_note"] = "Completed"
+        # The same form filed twice: both carry the identical certificate file.
+        twice = [form(900062, "2025-05-01", "alex", "pat", "PF900062"), form(900063, "2025-05-02", "alex", "pat", "PF900062")]
+        twice[1]["attachments"] = twice[0]["attachments"]
+        # A denied free-text request is never joined to a later form for the same person.
+        denied = mock.legacy_ticket(900064, "2025-06-01T09:00:00", "casey", "Demillimanize old laptop",
+                                    approvals=[mock.approval("rejected", "morgan", "2025-06-02T09:00:00")])
+        later = form(900065, "2025-06-10", "alex", "casey", "PF900065")
+        # A technician's free-text ticket for someone else is not joined to the technician's own form.
+        for_other = mock.legacy_ticket(900067, "2025-07-01T09:00:00", "alex", "De-Millimanized laptop for Robin Sample")
+        own_form = form(900068, "2025-07-01", "alex", "alex", "PF900068")
+        tables = build_tables([asked, delivered, *twice, denied, later, for_other, own_form], TECHS, {}, mock.FAKE_URL)
+        rows = {r["Ticket ID"]: r for r in tables["Requests"][1]}
+        self.assertEqual(sorted(rows), [900061, 900063, 900064, 900065, 900067, 900068])
+        kept = rows[900061]
+        self.assertEqual((kept["Computer Provided To"], kept["Recipient Source"]), ("Sam Sample", "Request ticket"))
+        self.assertEqual((kept["Outcome Source"], kept["Approver"]), ("Approval", "Morgan Manager"))
+        self.assertIn("Same request as ticket 900060", kept["Outcome Evidence"])
+        self.assertIn("Same request as ticket 900062", rows[900063]["Outcome Evidence"])
+        self.assertEqual({l["Ticket ID"] for l in tables["PersonRequests"][1]}, set(rows))
+
+    def test_note_naming_one_employee_beats_a_technician_in_the_form_field(self):
+        ticket = mock.form_ticket(900066, "2026-03-01T10:00:00", "alex", "alex", "ThinkPad T14s", "PF900066")
+        ticket["resolution_note"] = "De-millimanized laptop for Jane Example"
+        jane = {"name": "Jane Example", "email": "jane.example@example.com", "department": "Retirement"}
+        row = build_tables([ticket], TECHS, {}, mock.FAKE_URL, note_recipients={900066: jane})["Requests"][1][0]
+        self.assertEqual((row["Computer Provided To"], row["Recipient Source"], row["Recipient Is Technician"]),
+                         ("Jane Example", "Resolution note", "No"))
+        # With no single employee by that name, the form field stands.
+        row = build_tables([ticket], TECHS, {}, mock.FAKE_URL)["Requests"][1][0]
+        self.assertEqual((row["Computer Provided To"], row["Recipient Source"]), ("Alex Tech", "Form"))
 
     def test_older_forms_name_the_recipient_in_the_subject(self):
         # Before December 2025 the form has no recipient field. The subject, "Request for <Name> :", names the

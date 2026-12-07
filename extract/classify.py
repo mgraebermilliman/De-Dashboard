@@ -10,9 +10,11 @@ from datetime import date, datetime
 DEMILL_PATTERN = re.compile(r"\bde[\s\-]*mil+i?man+[a-z]*", re.IGNORECASE)
 FORM_ITEM_PATTERN = re.compile(r'"?De-Millimanize"?\s+Device with Milliman Data', re.IGNORECASE)
 DENIAL_PATTERN = re.compile(
-    r"\b(denied|deny|declined?|rejected|reject|not approved|disapproved)\b", re.IGNORECASE
+    r"\b(denied|deny|declined?|rejected|reject|not approved|disapproved|unfortunately,? no|none available)\b", re.IGNORECASE
 )
-CERTIFICATE_PATTERN = re.compile(r"^certificate-.*\.pdf$", re.IGNORECASE)
+# KillDisk names a certificate 'Certificate-<PC>-<serial>-<disk>-Success-<date and time>.pdf'. Technicians put a
+# person's name in front of it or drop the first word, so either the word or the ending is enough (found 2026-12-03).
+CERTIFICATE_PATTERN = re.compile(r"certificate.*\.pdf$|-success-\d{4}(?:-\d{2}){5}\.pdf$", re.IGNORECASE)
 
 APPROVED, DENIED, PENDING, NEEDS_REVIEW = "Approved", "Denied", "Pending", "Needs Review"
 OUTCOMES = (APPROVED, DENIED, PENDING, NEEDS_REVIEW)
@@ -149,7 +151,7 @@ def recipient_from_subject(subject: str | None) -> str | None:
     found = _SUBJECT_RECIPIENT.match(subject or "")
     if found:
         return " ".join(found.group(1).split())
-    # Free-text tickets: "De-Millimanized laptop for Mark Litow" (a name of two or three words at the very end).
+    # Free-text tickets: "De-Millimanized laptop for Jane Example" (a name of two or three words at the very end).
     free = _SUBJECT_FOR_NAME.search(subject or "")
     if free and free.group(1).split()[0].lower() not in _NOTE_NOT_NAMES:
         return " ".join(free.group(1).split())
@@ -357,7 +359,7 @@ def is_holiday_season(day: date | None) -> bool:
 
 
 def is_certificate(file_name: str | None) -> bool:
-    return bool(file_name and CERTIFICATE_PATTERN.match(file_name.strip()))
+    return bool(file_name and CERTIFICATE_PATTERN.search(file_name.strip()))
 
 
 def normalize_name(name: str | None) -> str:
