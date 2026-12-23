@@ -60,7 +60,7 @@ The dashboard lets the program owner type in a name and see right away:
   - **Request Lookup:** type a name, then see their history and the frequent flag.
   - **Frequent and Patterns**
   - **Ticket Detail and Data Quality**
-- In Power BI Desktop, **Refresh** reloads the workbook. `tools\run-extract.cmd` updates the workbook on demand.
+- In Power BI Desktop, **Refresh** reloads the workbook. `tools\refresh-data.exe` (your own account) or `tools\run-extract.cmd` (ADM account) updates the workbook on demand.
 - The report is shared through the Power BI Service, so Microsoft sign-in controls who can open it. The model has no RLS role, so access is controlled only by who the report is shared with.
 - Certificates of Destruction stay on the Freshservice ticket. The dashboard links to the ticket.
 
@@ -77,14 +77,14 @@ The reasons for this choice are recorded in [OVERVIEW.md](OVERVIEW.md).
 | `powerbi/` | Power BI model script (TMDL), theme and [build guide](powerbi/GUIDE.md) |
 | `sample_data/` | **Fake** data generator for building the report without real data |
 | `tests/` | Unit tests. They use fake data only. |
-| `tools/` | Double-click launchers: `probe.cmd`, `run-extract.cmd`, `schedule-extract.cmd` |
+| `tools/` | Double-click launchers: `refresh-data.exe` (source `refresh-data.cs`, built by `build-refresh-exe.cmd`), `probe.cmd`, `run-extract.cmd`, `schedule-extract.cmd` |
 | `run.py` | Entry point used by the launchers. It works from a UNC path. |
 | `requirements.txt` | openpyxl (required) and pypdf (optional, reads Certificate of Destruction PDFs) |
 | `data/` | The real workbook, run state, the outcome override file and the confirmation file. **Git-ignored. Contains real employee data.** |
 
 ## Getting started
 
-**Requirements:** Windows, Python 3.13 (machine-wide install), and the `FRESHSERVICE_API_KEY` user environment variable on the ADM account.
+**Requirements:** Windows, Python 3.13 (machine-wide install), and the `FRESHSERVICE_API_KEY` user environment variable on the account that runs the extract (the ADM account, or your own account for `refresh-data.exe`).
 
 **Run the tests** (no API key needed):
 
@@ -100,6 +100,12 @@ python -m unittest discover -s tests -t .
 4. The report is saved to `data\probe_report.json`.
 
 **Run the extract:** double-click `tools\run-extract.cmd` in File Explorer and enter the ADM password. It writes `data\DeMillimanize Requests.xlsx`.
+
+**Or refresh with one double-click, as your own account:** `tools\refresh-data.exe`.
+
+- It runs `python run.py extract` as the account that starts it, so that account needs its own `FRESHSERVICE_API_KEY`. It shows the result and keeps the window open. Then click Refresh in Power BI.
+- The exe is git-ignored. Build it once per machine by double-clicking `tools\build-refresh-exe.cmd` (it uses the C# compiler that ships with Windows; nothing to install).
+- It must stay in `tools\`. It doesn't run on a schedule; `refresh-data.exe --full` forces a full run.
 
 - The first run is a full run.
 - Later runs only fetch changed tickets. To force a full run: `python run.py extract --full`.

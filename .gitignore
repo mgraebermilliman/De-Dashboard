@@ -8,6 +8,9 @@ data/
 sample_data/*.xlsx
 *.tmp.xlsx
 
+# Built launcher (recreate with: tools\build-refresh-exe.cmd)
+tools/*.exe
+
 # Python
 __pycache__/
 *.pyc
